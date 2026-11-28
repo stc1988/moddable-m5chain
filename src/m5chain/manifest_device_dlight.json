@@ -1,0 +1,8 @@
+{
+	"include": ["./manifest_feature_led.json", "./manifest_feature_sample.json"],
+	"modules": {
+		"m5chainDLight": "./m5chainDevices/m5chainDLight",
+		"dlightProtocol": "./dlightProtocol"
+	},
+	"preload": ["m5chainDLight", "dlightProtocol"]
+}

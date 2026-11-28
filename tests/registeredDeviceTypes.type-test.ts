@@ -205,3 +205,45 @@ for (const device of envChain.devices) {
 		await device.configure({ humidityThreshold: { low: 20 } });
 	}
 }
+
+import M5ChainDLight, { DLIGHT_GAIN, DLIGHT_RATE, DLIGHT_RESOLUTION, type DLightTrigger } from "m5chainDLight";
+
+const dlightChain = new M5Chain({ deviceClasses: [M5ChainDLight], transport });
+for (const device of dlightChain.devices) {
+	if (device.kind === "dlight") {
+		await device.configure({
+			gain: DLIGHT_GAIN.X3,
+			resolution: DLIGHT_RESOLUTION.BITS_18_100MS,
+			rate: DLIGHT_RATE.MS_500,
+			threshold: { low: 100, high: 2000 },
+			interruptEnabled: true,
+			reportMode: 1,
+		});
+		device.onSample = (sample) => {
+			const value: number = sample;
+			void value;
+		};
+		device.onThresholdCrossed = async (trigger) => {
+			const value: DLightTrigger = trigger;
+			void value;
+		};
+		const sample: number | undefined = device.sample();
+		const lux: number = await device.getLux();
+		const configuration = await device.readConfiguration();
+		const enabled: boolean = configuration.interruptEnabled;
+		void [sample, lux, enabled];
+		await device.readI2CRegister(0x53, 0x06, 1);
+		// @ts-expect-error DLight has no key feature.
+		device.onKeyEvent = null;
+		// @ts-expect-error Gains are supported protocol codes.
+		await device.configure({ gain: 5 });
+		// @ts-expect-error Rates are supported protocol codes.
+		await device.configure({ rate: 6 });
+		// @ts-expect-error Thresholds require both limits.
+		await device.configure({ threshold: { low: 100 } });
+		// @ts-expect-error Sensor settings do not support persistence.
+		await device.configure({ saveToFlash: true });
+		// @ts-expect-error Interrupt enable is a boolean.
+		await device.configure({ interruptEnabled: 1 });
+	}
+}

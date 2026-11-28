@@ -25,6 +25,7 @@ import type { LedColor } from "m5chain";
 - Buzzer
 - ENV
 - IMU
+- DLight
 
 ## Common Device Methods
 
@@ -53,7 +54,7 @@ LED color and brightness are output state, not device configuration. They are in
 `setLedColors()` and `getLedColors()` reject requests that cannot fit in one transport packet. With the default
 transport buffer, the maximum is 81 colors per call.
 
-Chain Switch, Chain PIR, Chain MIC, and Chain Buzzer each have one RGB LED and therefore accept only `index = 0` and `num = 1`.
+Chain Switch, Chain PIR, Chain MIC, Chain DLight, and Chain Buzzer each have one RGB LED and therefore accept only `index = 0` and `num = 1`.
 
 ## Brightness units and migration
 

@@ -86,12 +86,12 @@ export function createMarkdown(report) {
 		lines.push(
 			"## Host",
 			"",
-			"| Build | Size | Increment |",
+			"Additional size is relative to the minimal Host without M5Chain, not to a previous revision.",
+			"",
+			"| Build | Firmware size | Additional size vs minimal Host |",
 			"| --- | ---: | ---: |",
 			`| Baseline | ${formatBytes(report.host.baselineBytes)} | — |`,
-			`| M5Chain core | ${formatBytes(report.host.withM5ChainBytes)} | ${formatSignedBytes(
-				report.host.incrementalBytes,
-			)} |`,
+			`| M5Chain core | ${formatBytes(report.host.withM5ChainBytes)} | ${formatBytes(report.host.incrementalBytes)} |`,
 			"",
 		);
 	}
@@ -99,30 +99,23 @@ export function createMarkdown(report) {
 	lines.push(
 		"## Mods",
 		"",
-		"Each increment is measured against the same `mod-base` archive.",
+		"Standalone cost includes shared features and archive overhead relative to `mod-base`; it is not a change from a previous revision.",
 		"",
-		"| Mod | Archive size | Increment |",
+		"| Mod | Archive size | Standalone cost above mod-base |",
 		"| --- | ---: | ---: |",
 		`| mod-base | ${formatBytes(report.mods.baselineBytes)} | — |`,
 	);
 	for (const device of report.mods.devices) {
-		lines.push(
-			`| ${device.name} | ${formatBytes(device.archiveBytes)} | ${formatSignedBytes(device.incrementalBytes)} |`,
-		);
+		lines.push(`| ${device.name} | ${formatBytes(device.archiveBytes)} | ${formatBytes(device.incrementalBytes)} |`);
 	}
 	lines.push(
-		`| all devices | ${formatBytes(report.mods.allDevices.archiveBytes)} | ${formatSignedBytes(
+		`| all devices | ${formatBytes(report.mods.allDevices.archiveBytes)} | ${formatBytes(
 			report.mods.allDevices.incrementalBytes,
 		)} |`,
 		"",
 	);
 
 	return `${lines.join("\n").trimEnd()}\n`;
-}
-
-function formatSignedBytes(bytes) {
-	const sign = bytes >= 0 ? "+" : "−";
-	return `${sign}${formatBytes(Math.abs(bytes))}`;
 }
 
 function run(command, args, options = {}) {

@@ -1,18 +1,18 @@
 {
 	"schemaVersion": 1,
-	"generatedAt": "2026-11-20T13:37:49.347Z",
+	"generatedAt": "2026-11-28T02:35:07.425Z",
 	"target": "esp32/m5atom_matrix",
 	"build": "debug",
 	"moddable": {
 		"version": "10.1.1",
-		"revision": "61c84af99c4f6b4ee191862fa1d07cb284caaf50",
-		"describe": "10.1.1",
+		"revision": "7e2eb11ff144396f1538296b72f045f9be2635a1",
+		"describe": "10.1.1-1-g7e2eb11ff",
 		"dirty": false
 	},
 	"m5chain": {
-		"version": "1.1.0",
-		"revision": "cbb441578d558e4fd110341c371308e7ae59cffd",
-		"describe": "v1.1.0-12-gcbb4415-dirty",
+		"version": "1.2.0",
+		"revision": "8ecec6a0a0b928b20ddbb125c9c37bae8237f081",
+		"describe": "v1.2.0-7-g8ecec6a-dirty",
 		"dirty": true
 	},
 	"host": {
@@ -41,6 +41,11 @@
 				"incrementalBytes": 17634
 			},
 			{
+				"name": "dlight",
+				"archiveBytes": 16296,
+				"incrementalBytes": 15240
+			},
+			{
 				"name": "encoder",
 				"archiveBytes": 15818,
 				"incrementalBytes": 14762
@@ -49,6 +54,11 @@
 				"name": "env",
 				"archiveBytes": 15614,
 				"incrementalBytes": 14558
+			},
+			{
+				"name": "imu",
+				"archiveBytes": 14930,
+				"incrementalBytes": 13874
 			},
 			{
 				"name": "joystick",
@@ -92,8 +102,8 @@
 			}
 		],
 		"allDevices": {
-			"archiveBytes": 110878,
-			"incrementalBytes": 109822
+			"archiveBytes": 127836,
+			"incrementalBytes": 126780
 		}
 	}
 }

@@ -24,6 +24,7 @@ Shared mixin APIs are documented separately in [Feature API Guides](../features/
 | [RGB](rgb.md)           | `M5ChainRGB`           | `m5chainRGB`           | 8x8 RGB matrix display                                      |
 | [ENV](env.md)           | `M5ChainENV`           | `m5chainENV`           | LED, environmental sampling, warnings, altitude calibration |
 | [IMU](imu.md)           | `M5ChainIMU`           | `m5chainIMU`           | LED, motion sampling, warnings                              |
+| [DLight](dlight.md)     | `M5ChainDLight`        | `m5chainDLight`        | LED, illuminance sampling, threshold events, I2C registers  |
 | Unknown                 | `M5ChainUnknownDevice` | `m5chainUnknownDevice` | Common device information                                   |
 
 ## Import Pattern
