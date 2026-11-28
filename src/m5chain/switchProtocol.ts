@@ -1,3 +1,5 @@
+import { readPacketByte } from "m5chainDevice";
+
 export const SWITCH_DIRECTION = Object.freeze({
 	DOWN_TO_UP_DECREASES: 0,
 	DOWN_TO_UP_INCREASES: 1,
@@ -32,14 +34,6 @@ export const SWITCH_COMMAND = Object.freeze({
 const SWITCH_EVENT_TYPE = 0x04;
 const ADC_12BIT_MAX = 0x0fff;
 
-function readSwitchPacketByte(buffer: Uint8Array, offset: number): number {
-	const value = buffer[offset];
-	if (value === undefined) {
-		throw new Error(`Switch event packet is too short (missing byte at offset ${offset}).`);
-	}
-	return value;
-}
-
 export function switchDirectionToValue(direction: SwitchDirection): number {
 	if (direction !== SWITCH_DIRECTION.DOWN_TO_UP_DECREASES && direction !== SWITCH_DIRECTION.DOWN_TO_UP_INCREASES) {
 		throw new RangeError(`Unknown switch direction: ${direction}`);
@@ -70,11 +64,11 @@ export function switchStatusFromValue(value: number): SwitchStatus {
 }
 
 export function switchStatusFromEventPacket(buffer: Uint8Array): SwitchStatus {
-	const eventType = readSwitchPacketByte(buffer, 7);
+	const eventType = readPacketByte(buffer, 7, "Switch", "event packet");
 	if (eventType !== SWITCH_EVENT_TYPE) {
 		throw new Error(`Unknown switch event type: ${eventType}`);
 	}
-	return switchStatusFromValue(readSwitchPacketByte(buffer, 6));
+	return switchStatusFromValue(readPacketByte(buffer, 6, "Switch", "event packet"));
 }
 
 export function switchReportModeToValue(mode: SwitchReportMode): number {

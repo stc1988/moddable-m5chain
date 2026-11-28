@@ -1,3 +1,5 @@
+import { readPacketByte } from "m5chainDevice";
+
 export const MIC_REPORT_MODE = Object.freeze({
 	DISABLED: 0,
 	ENABLED: 1,
@@ -26,14 +28,6 @@ const ADC_12BIT_MAX = 0x0fff;
 const TRIGGER_INTERVAL_MIN_MS = 300;
 const TRIGGER_INTERVAL_MAX_MS = 1000;
 
-function readMICPacketByte(buffer: Uint8Array, offset: number): number {
-	const value = buffer[offset];
-	if (value === undefined) {
-		throw new Error(`MIC event packet is too short (missing byte at offset ${offset}).`);
-	}
-	return value;
-}
-
 export function micTriggerFromValue(value: number): MICTrigger {
 	switch (value) {
 		case MIC_TRIGGER.LOW_THRESHOLD:
@@ -46,7 +40,8 @@ export function micTriggerFromValue(value: number): MICTrigger {
 }
 
 export function micTriggerFromEventPacket(buffer: Uint8Array): MICTrigger {
-	const value = readMICPacketByte(buffer, 6) | (readMICPacketByte(buffer, 7) << 8);
+	const value =
+		readPacketByte(buffer, 6, "MIC", "event packet") | (readPacketByte(buffer, 7, "MIC", "event packet") << 8);
 	return micTriggerFromValue(value);
 }
 

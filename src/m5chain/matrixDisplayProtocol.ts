@@ -1,3 +1,7 @@
+import { assertIntegerInRange } from "m5chainDevice";
+
+export { assertIntegerInRange };
+
 export const MATRIX_ROTATION = Object.freeze({
 	DEG_0: 0,
 	DEG_90: 90,
@@ -51,12 +55,6 @@ export type WireDirectionMap = {
 	readonly [SCROLL_DIRECTION.UP]: number;
 	readonly [SCROLL_DIRECTION.DOWN]: number;
 };
-
-export function assertIntegerInRange(name: string, value: number, min: number, max: number) {
-	if (!Number.isInteger(value) || value < min || value > max) {
-		throw new RangeError(`${name} must be an integer between ${min} and ${max}.`);
-	}
-}
 
 export function assertBoolean(name: string, value: boolean) {
 	if (value !== true && value !== false) {

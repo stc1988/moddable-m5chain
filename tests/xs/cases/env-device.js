@@ -139,6 +139,32 @@ async function main() {
 	await assertRejects(device.calibrateSeaLevelPressure(Infinity), /must/);
 	await assertRejects(device.calibrateSeaLevelPressure(1, 1), /boolean/);
 	assertDeepEqual(requests, []);
+	// Threshold payloads are validated and captured before the first bus write.
+	const captured = createBus();
+	const thresholds = {
+		temperatureThreshold: { source: 0, low: 10, high: 40 },
+		humidityThreshold: { low: 20, high: 80 },
+		pressureThreshold: { low: 950, high: 1050 },
+		altitudeThreshold: { low: -123.45, high: 1000 },
+	};
+	const send = captured.bus.sendAndWait;
+	captured.bus.sendAndWait = async (...args) => {
+		const reply = await send(...args);
+		for (const threshold of Object.values(thresholds)) threshold.low = Infinity;
+		thresholds.temperatureThreshold.source = 2;
+		return reply;
+	};
+	await new M5ChainENV(captured.bus, { id: 3, type: 15 }).configure({ temperatureRate: 1, ...thresholds });
+	assertDeepEqual(
+		captured.requests.map(({ cmd, data }) => ({ cmd, data })),
+		[
+			{ cmd: 0x32, data: [1] },
+			{ cmd: 0xe3, data: [0, 10, 40] },
+			{ cmd: 0xe5, data: [20, 80] },
+			{ cmd: 0xe7, data: [0x1c, 0x25, 0x04, 0x29] },
+			{ cmd: 0xe9, data: [0xc7, 0xcf, 0xff, 0xff, 0xa0, 0x86, 1, 0] },
+		],
+	);
 	bus.sendAndWait = async () => response();
 	await assertRejects(device.getAHT20Data(), /payload length/);
 	await assertRejects(device.getSPA06Data(), /payload length/);

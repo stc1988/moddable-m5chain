@@ -8,12 +8,23 @@ import type {
 	DeviceMixin,
 } from "types";
 
-function readPacketByte(packet: Uint8Array, offset: number, operation: string): number {
+function readPacketByte(packet: Uint8Array, offset: number, operation: string, packetKind = "response"): number {
 	const value = packet[offset];
 	if (value === undefined) {
-		throw new Error(`${operation} response is too short (missing byte at offset ${offset}).`);
+		throw new Error(`${operation} ${packetKind} is too short (missing byte at offset ${offset}).`);
 	}
 	return value;
+}
+
+function packetPayloadView(packet: Uint8Array, payloadSize: number, operation: string): DataView {
+	if (packet.length !== payloadSize + 9) throw new Error(`${operation} response has an invalid payload length.`);
+	return new DataView(packet.buffer, packet.byteOffset + 6, payloadSize);
+}
+
+function assertIntegerInRange(name: string, value: unknown, min: number, max: number): asserts value is number {
+	if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) {
+		throw new RangeError(`${name} must be an integer between ${min} and ${max}.`);
+	}
 }
 
 function readPacketUint16LE(packet: Uint8Array, offset: number, operation: string): number {
@@ -191,9 +202,11 @@ function withDeviceFeatures(...features: DeviceMixin<object, M5ChainDevice>[]): 
 }
 
 export {
+	assertIntegerInRange,
 	assertKnownConfigurationOptions,
 	assertObjectOption,
 	M5ChainDevice,
+	packetPayloadView,
 	readPacketByte,
 	readPacketInt8,
 	readPacketInt16LE,

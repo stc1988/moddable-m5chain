@@ -88,14 +88,24 @@ class M5ChainENV extends withDeviceFeatures(HasLed, CanSample<ENVSample>()) {
 			envScaledInteger("seaLevelPressure", options.seaLevelPressure, 10, 3000, 11000);
 		if (options.reportMode !== undefined) envScaledInteger("reportMode", options.reportMode, 1, 0, 15);
 		const temperature = options.temperatureThreshold;
+		let temperatureData: Uint8Array | undefined;
 		if (temperature !== undefined) {
 			assertENVTemperatureSource(temperature.source);
-			this.#thresholdData(temperature, 1, 0, 255);
+			const thresholds = this.#thresholdData(temperature, 1, 0, 255);
+			temperatureData = new Uint8Array(3);
+			temperatureData[0] = temperature.source;
+			temperatureData.set(thresholds, 1);
 		}
-		if (options.humidityThreshold !== undefined) this.#thresholdData(options.humidityThreshold, 1, 0, 100);
-		if (options.pressureThreshold !== undefined) this.#thresholdData(options.pressureThreshold, 10, 7000, 12000);
-		if (options.altitudeThreshold !== undefined)
-			this.#thresholdData(options.altitudeThreshold, 100, -2147483648, 2147483647);
+		const humidityData =
+			options.humidityThreshold === undefined ? undefined : this.#thresholdData(options.humidityThreshold, 1, 0, 100);
+		const pressureData =
+			options.pressureThreshold === undefined
+				? undefined
+				: this.#thresholdData(options.pressureThreshold, 10, 7000, 12000);
+		const altitudeData =
+			options.altitudeThreshold === undefined
+				? undefined
+				: this.#thresholdData(options.altitudeThreshold, 100, -2147483648, 2147483647);
 		if (options.temperatureRate !== undefined)
 			await this.#set(ENV_COMMAND.SET_TEMPERATURE_RATE, Uint8Array.of(options.temperatureRate));
 		if (options.pressureRate !== undefined)
@@ -108,23 +118,10 @@ class M5ChainENV extends withDeviceFeatures(HasLed, CanSample<ENVSample>()) {
 		}
 		if (options.reportMode !== undefined)
 			await this.#set(ENV_COMMAND.SET_REPORT_MODE, Uint8Array.of(options.reportMode));
-		if (temperature !== undefined)
-			await this.#set(
-				ENV_COMMAND.SET_TEMPERATURE_THRESHOLD,
-				Uint8Array.of(temperature.source, temperature.low, temperature.high),
-			);
-		if (options.humidityThreshold !== undefined)
-			await this.#set(ENV_COMMAND.SET_HUMIDITY_THRESHOLD, this.#thresholdData(options.humidityThreshold, 1, 0, 100));
-		if (options.pressureThreshold !== undefined)
-			await this.#set(
-				ENV_COMMAND.SET_PRESSURE_THRESHOLD,
-				this.#thresholdData(options.pressureThreshold, 10, 7000, 12000),
-			);
-		if (options.altitudeThreshold !== undefined)
-			await this.#set(
-				ENV_COMMAND.SET_ALTITUDE_THRESHOLD,
-				this.#thresholdData(options.altitudeThreshold, 100, -2147483648, 2147483647),
-			);
+		if (temperatureData !== undefined) await this.#set(ENV_COMMAND.SET_TEMPERATURE_THRESHOLD, temperatureData);
+		if (humidityData !== undefined) await this.#set(ENV_COMMAND.SET_HUMIDITY_THRESHOLD, humidityData);
+		if (pressureData !== undefined) await this.#set(ENV_COMMAND.SET_PRESSURE_THRESHOLD, pressureData);
+		if (altitudeData !== undefined) await this.#set(ENV_COMMAND.SET_ALTITUDE_THRESHOLD, altitudeData);
 	}
 
 	override async readConfiguration(): Promise<ENVConfigurationSnapshot> {

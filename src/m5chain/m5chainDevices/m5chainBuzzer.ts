@@ -11,7 +11,13 @@ import {
 	type ToneOptions,
 } from "buzzerProtocol";
 import HasLed from "hasLed";
-import { assertObjectOption, readPacketByte, readPacketUint16LE, withDeviceFeatures } from "m5chainDevice";
+import {
+	assertIntegerInRange,
+	assertObjectOption,
+	readPacketByte,
+	readPacketUint16LE,
+	withDeviceFeatures,
+} from "m5chainDevice";
 import Timer from "timer";
 import type { LedColor } from "types";
 
@@ -38,12 +44,6 @@ function assertKnownOptions(options: object, known: string[]) {
 		if (!allowed.has(key)) {
 			throw new RangeError(`Unsupported buzzer option: ${key}`);
 		}
-	}
-}
-
-function assertIntegerInRange(name: string, value: number, min: number, max: number) {
-	if (!Number.isInteger(value) || value < min || value > max) {
-		throw new RangeError(`${name} must be an integer between ${min} and ${max}.`);
 	}
 }
 

@@ -1,3 +1,5 @@
+import { assertIntegerInRange, packetPayloadView } from "m5chainDevice";
+
 export const DLIGHT_COMMAND = Object.freeze({
 	I2C_READ_REGISTER: 0x13,
 	I2C_WRITE_REGISTER: 0x14,
@@ -44,9 +46,7 @@ const CONVERSION_MS = Object.freeze([400, 200, 100, 50, 25]);
 const RATE_MS = Object.freeze([25, 50, 100, 500, 1000, 2000]);
 
 export function assertDLightInteger(name: string, value: number, min: number, max: number): void {
-	if (!Number.isInteger(value) || value < min || value > max) {
-		throw new RangeError(`${name} must be an integer between ${min} and ${max}.`);
-	}
+	assertIntegerInRange(name, value, min, max);
 }
 
 export function assertDLightThreshold(value: DLightThreshold): void {
@@ -69,8 +69,7 @@ export function assertDLightTiming(resolution: DLightResolution, rate: DLightRat
 }
 
 export function dlightPacketView(packet: Uint8Array, payloadSize: number): DataView {
-	if (packet.length !== payloadSize + 9) throw new Error("DLight response has an invalid payload length.");
-	return new DataView(packet.buffer, packet.byteOffset + 6, payloadSize);
+	return packetPayloadView(packet, payloadSize, "DLight");
 }
 
 export function assertDLightOperation(packet: Uint8Array): void {

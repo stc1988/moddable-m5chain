@@ -1,3 +1,5 @@
+import { assertIntegerInRange, readPacketByte } from "m5chainDevice";
+
 export const CHAIN_BUS_COMMAND = Object.freeze({
 	I2C_CONFIGURE: 0x10,
 	I2C_READ: 0x11,
@@ -25,18 +27,6 @@ export type ChainBusGPIOEdge = "rising" | "falling";
 
 const RESPONSE_BASE_SIZE = 9;
 
-function assertIntegerRange(name: string, value: unknown, minimum: number, maximum: number): asserts value is number {
-	if (!Number.isInteger(value) || (value as number) < minimum || (value as number) > maximum) {
-		throw new RangeError(`${name} must be an integer between ${minimum} and ${maximum}.`);
-	}
-}
-
-function readByte(packet: Uint8Array, offset: number, operation: string): number {
-	const value = packet[offset];
-	if (value === undefined) throw new Error(`${operation} response is too short (missing byte at offset ${offset}).`);
-	return value;
-}
-
 function assertPacketSize(packet: Uint8Array, expected: number, operation: string): void {
 	if (packet.length !== expected) {
 		throw new Error(`${operation} response must be ${expected} bytes; received ${packet.length}.`);
@@ -44,11 +34,11 @@ function assertPacketSize(packet: Uint8Array, expected: number, operation: strin
 }
 
 export function assertI2CAddress(address: number): void {
-	assertIntegerRange("address", address, 0, 0x7f);
+	assertIntegerInRange("address", address, 0, 0x7f);
 }
 
 export function assertI2CLength(length: number): void {
-	assertIntegerRange("length", length, 1, 64);
+	assertIntegerInRange("length", length, 1, 64);
 }
 
 export function assertI2CData(data: unknown): asserts data is Uint8Array {
@@ -71,7 +61,7 @@ export function writeRegisterAddress(
 	if (registerAddressSize !== 1 && registerAddressSize !== 2) {
 		throw new RangeError("registerAddressSize must be 1 or 2 bytes.");
 	}
-	assertIntegerRange("register", register, 0, registerAddressSize === 1 ? 0xff : 0xffff);
+	assertIntegerInRange("register", register, 0, registerAddressSize === 1 ? 0xff : 0xffff);
 	buffer[offset] = registerAddressSize;
 	buffer[offset + 1] = register & 0xff;
 	buffer[offset + 2] = register >> 8;
@@ -139,7 +129,7 @@ export function assertOperationResponse(packet: Uint8Array, operation: string): 
 }
 
 function readOperationStatus(packet: Uint8Array, operation: string): void {
-	const status = readByte(packet, 6, operation);
+	const status = readPacketByte(packet, 6, operation);
 	if (status === 1) return;
 	if (status === 0) throw new Error(`${operation} failed.`);
 	if (status === 2) throw new Error(`${operation} failed: mode mismatch.`);
@@ -158,11 +148,11 @@ export function readI2CScanResponse(packet: Uint8Array): readonly number[] {
 		throw new Error(`${operation} response is too short.`);
 	}
 	readOperationStatus(packet, operation);
-	const count = readByte(packet, 7, operation);
+	const count = readPacketByte(packet, 7, operation);
 	assertPacketSize(packet, RESPONSE_BASE_SIZE + 2 + count, operation);
 	const addresses: number[] = [];
 	for (let index = 0; index < count; index += 1) {
-		const address = readByte(packet, 8 + index, operation);
+		const address = readPacketByte(packet, 8 + index, operation);
 		assertI2CAddress(address);
 		addresses.push(address);
 	}
@@ -187,14 +177,17 @@ export function readAnalogResponse(packet: Uint8Array): number {
 export function readModesResponse(packet: Uint8Array): readonly [ChainBusGPIOMode, ChainBusGPIOMode] {
 	const operation = "read GPIO modes";
 	assertPacketSize(packet, RESPONSE_BASE_SIZE + 2, operation);
-	return [gpioModeFromValue(readByte(packet, 6, operation)), gpioModeFromValue(readByte(packet, 7, operation))];
+	return [
+		gpioModeFromValue(readPacketByte(packet, 6, operation)),
+		gpioModeFromValue(readPacketByte(packet, 7, operation)),
+	];
 }
 
 export function readInterruptEvent(packet: Uint8Array): { gpio: 1 | 2; edge: ChainBusGPIOEdge } {
 	const operation = "GPIO interrupt";
 	assertPacketSize(packet, RESPONSE_BASE_SIZE + 2, operation);
-	const edgeValue = readByte(packet, 6, operation);
-	const gpioValue = readByte(packet, 7, operation);
+	const edgeValue = readPacketByte(packet, 6, operation);
+	const gpioValue = readPacketByte(packet, 7, operation);
 	if (gpioValue !== 1 && gpioValue !== 2) throw new Error(`Unknown GPIO interrupt pin: ${gpioValue}`);
 	let edge: ChainBusGPIOEdge;
 	if (edgeValue === 0) edge = "rising";
