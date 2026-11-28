@@ -18,7 +18,7 @@
 ## Common Device API (`M5ChainDevice`)
 
 - `device.id`
-- `device.kind` human-readable device type (`encoder`, `angle`, `key`, `joystick`, `tof`, `chainbus`, `switch`, `pir`, `mic`, `buzzer`, `mono`, `rgb`, `env`, or `unknown`)
+- `device.kind` human-readable device type (`encoder`, `angle`, `key`, `joystick`, `tof`, `chainbus`, `switch`, `pir`, `mic`, `buzzer`, `mono`, `rgb`, `env`, `imu`, or `unknown`)
 - `device.type` numeric device type ID used by the M5Chain protocol
 - `device.known` (`false` for device types not registered in this instance's `deviceClasses`, including unsupported types)
 - `device.connected`
@@ -39,7 +39,7 @@ device implementations. The `m5chainDevices` all-device aggregate also exports i
 
 ## LED Features (`HasLed`)
 
-Available on: Encoder / Angle / Key / JoyStick / ToF / Switch / PIR / MIC / ENV / Buzzer
+Available on: Encoder / Angle / Key / JoyStick / ToF / Switch / PIR / MIC / ENV / IMU / Buzzer
 
 RGB channels and LED brightness use integers from `0` to `255`; operations remain asynchronous.
 Brightness previously used `0` to `1`: migrate `0.5` to `128` and `1` to `255`, including matrix brightness settings.
@@ -53,7 +53,7 @@ See [HasKey API](features/has-key.md).
 
 ## Sample Features (`CanSample`)
 
-Available on: Encoder / Angle / JoyStick / ToF / Switch / PIR / MIC / ENV
+Available on: Encoder / Angle / JoyStick / ToF / Switch / PIR / MIC / ENV / IMU
 
 See [CanSample API](features/can-sample.md).
 
@@ -105,7 +105,7 @@ device.onKeyEvent = async (keyEvent) => {
 
 ### `device.onSample = (sample) => {}`
 
-Available on devices with `CanSample` (Encoder / Angle / JoyStick / ToF / Switch / PIR / MIC / ENV).
+Available on devices with `CanSample` (Encoder / Angle / JoyStick / ToF / Switch / PIR / MIC / ENV / IMU).
 
 If any device has `onSample` set, bus polling starts. It stops when all `onSample` handlers are `null`.
 
@@ -122,7 +122,7 @@ The handler may return a promise. Rejections are reported through `m5chain.onErr
 
 `device.sample()` remains available as a synchronous accessor for the latest cached sample.
 
-Angle, JoyStick, ToF, Switch, PIR, MIC, and ENV dispatch `onSample` with the newly acquired value on every poll. Encoder dispatches `onSample` with the delta from the previous encoder value and skips dispatch while the value is unchanged.
+Angle, JoyStick, ToF, Switch, PIR, MIC, ENV, and IMU dispatch `onSample` with the newly acquired value on every poll. Encoder dispatches `onSample` with the delta from the previous encoder value and skips dispatch while the value is unchanged.
 
 ### `pir.onPresenceChanged = (status) => {}`
 
@@ -133,6 +133,11 @@ Available on Chain PIR. When PIR report mode is enabled, the device sends a chan
 
 Available on Chain Switch. When automatic report mode is enabled, the device sends a change-driven event with
 `SWITCH_STATUS.CLOSED` or `SWITCH_STATUS.OPEN`. See the [Switch API](devices/switch.md).
+
+### `imu.onWarning = (warning) => {}`
+
+Available on Chain IMU. Reports acceleration and angular velocity motion states and temperature threshold
+transitions when reporting is enabled. See the [IMU API](devices/imu.md).
 
 ### `env.onWarning = (warning) => {}`
 

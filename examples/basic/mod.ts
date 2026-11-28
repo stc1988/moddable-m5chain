@@ -67,6 +67,19 @@ function attachDeviceHandlers(device: M5ChainDevice) {
 			};
 			break;
 
+		case "imu":
+			device.onSample = (sample) => {
+				log(
+					`${deviceLabel(device)} accel=${sample.accelX},${sample.accelY},${sample.accelZ} mg gyro=${sample.gyroX},${sample.gyroY},${sample.gyroZ} dps temperature=${sample.temperature} °C`,
+				);
+			};
+			device.onWarning = (warning) => {
+				log(
+					`${deviceLabel(device)} accel active=${warning.accel} gyro active=${warning.gyro} temperature transition=${warning.temperature}`,
+				);
+			};
+			break;
+
 		case "env":
 			device.onSample = (sample) => {
 				log(

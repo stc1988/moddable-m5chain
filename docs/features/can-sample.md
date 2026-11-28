@@ -22,6 +22,7 @@ import type { SampleHandler } from "types";
 - PIR
 - MIC
 - ENV
+- IMU
 
 ## Methods
 
@@ -35,7 +36,7 @@ import type { SampleHandler } from "types";
 
 ## Sample Values
 
-Angle, JoyStick, ToF, Switch, PIR, MIC, and ENV dispatch `onSample` with the latest sampled value on every poll. Encoder dispatches `onSample` only when the encoder value changes.
+Angle, JoyStick, ToF, Switch, PIR, MIC, ENV, and IMU dispatch `onSample` with the latest sampled value on every poll. Encoder dispatches `onSample` only when the encoder value changes.
 
 | Device   | `onSample` argument and `sample()` value                                                 |
 | -------- | ---------------------------------------------------------------------------------------- |
@@ -47,6 +48,7 @@ Angle, JoyStick, ToF, Switch, PIR, MIC, and ENV dispatch `onSample` with the lat
 | PIR      | Presence status (`PIRStatus`)                                                            |
 | MIC      | 12-bit microphone ADC value (`0` to `4095`)                                              |
 | ENV      | `{ temperature, humidity, pressureTemperature, pressure, altitude }` (°C, %, °C, hPa, m) |
+| IMU      | `{ accelX, accelY, accelZ, gyroX, gyroY, gyroZ, temperature }` (mg, dps, °C)             |
 
 ## Poll Loop Behavior
 

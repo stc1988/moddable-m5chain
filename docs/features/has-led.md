@@ -24,6 +24,7 @@ import type { LedColor } from "m5chain";
 - MIC
 - Buzzer
 - ENV
+- IMU
 
 ## Common Device Methods
 
