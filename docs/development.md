@@ -83,7 +83,10 @@ npm run size -- --target esp32/m5atom_s3
 
 The Host measurement compares the final `xs_esp32.bin` against the same minimal Host without M5Chain. Each device
 measurement compares its final `.xsa` archive against the same `mod-base` archive, so shared features and archive
-overhead are included in the device's standalone cost. The report records the target, debug configuration, package
+overhead are included in the device's standalone cost. These baseline comparisons describe the cost of adopting
+M5Chain or a device, not the size change introduced by a commit or pull request. The JSON field `incrementalBytes`
+also refers to this baseline cost. In PR descriptions, report any before/after change separately, and do not present
+an unchanged Host's baseline cost as a PR size increase. The report records the target, debug configuration, package
 version, and the complete Moddable SDK and M5Chain Git revisions. Results are comparable only when those inputs match.
 
 Use `--mod-only` to skip the Host firmware builds. This also permits measuring Mod archives for targets other than

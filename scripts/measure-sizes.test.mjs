@@ -46,7 +46,7 @@ test("renders host and mod measurements", () => {
 		},
 	});
 
-	assert.match(markdown, /M5Chain core \| 1,250 B \| \+250 B/);
-	assert.match(markdown, /angle \| 140 B \| \+40 B/);
+	assert.match(markdown, /M5Chain core \| 1,250 B \| 250 B/);
+	assert.match(markdown, /angle \| 140 B \| 40 B/);
 	assert.match(markdown, /M5Chain: `library-revision` \(dirty\)/);
 });
