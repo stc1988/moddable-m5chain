@@ -3,6 +3,9 @@
 Follow `$MODDABLE/AGENTS.md` for Moddable SDK development and validation. This file contains only routing instructions
 specific to this repository.
 
+When adding support for a new Chain device, use the repository skill
+[m5chain-add-device](.agents/skills/m5chain-add-device/SKILL.md).
+
 Inspect the affected implementation and tests before changing code. Read manifests, examples, and project
 documentation when they are relevant to the requested change:
 
