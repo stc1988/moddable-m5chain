@@ -34,7 +34,9 @@ declare class M5ChainDevice {
 
 declare function assertObjectOption(name: string, value: unknown): void;
 declare function assertKnownConfigurationOptions(options: DeviceConfiguration, known: string[]): void;
-declare function readPacketByte(packet: Uint8Array, offset: number, operation: string): number;
+declare function readPacketByte(packet: Uint8Array, offset: number, operation: string, packetKind?: string): number;
+declare function packetPayloadView(packet: Uint8Array, payloadSize: number, operation: string): DataView;
+declare function assertIntegerInRange(name: string, value: unknown, min: number, max: number): asserts value is number;
 declare function readPacketUint16LE(packet: Uint8Array, offset: number, operation: string): number;
 declare function readPacketInt8(packet: Uint8Array, offset: number, operation: string): number;
 declare function readPacketInt16LE(packet: Uint8Array, offset: number, operation: string): number;
@@ -55,9 +57,11 @@ declare function withDeviceFeatures<const TFeatures extends readonly DeviceMixin
 };
 
 export {
+	assertIntegerInRange,
 	assertKnownConfigurationOptions,
 	assertObjectOption,
 	M5ChainDevice,
+	packetPayloadView,
 	readPacketByte,
 	readPacketInt8,
 	readPacketInt16LE,

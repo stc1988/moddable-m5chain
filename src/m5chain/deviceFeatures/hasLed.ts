@@ -1,4 +1,4 @@
-import { type M5ChainDevice, readPacketByte } from "m5chainDevice";
+import { assertIntegerInRange, type M5ChainDevice, readPacketByte } from "m5chainDevice";
 import type { DeviceConstructor, DeviceMixin, LedColor } from "types";
 
 export type HasLedMethods = {
@@ -20,12 +20,6 @@ type RgbCommandSet = {
 		GET_RGB_LIGHT: number;
 	};
 };
-
-function assertIntegerInRange(name: string, value: number, min: number, max: number) {
-	if (typeof value !== "number" || Number.isNaN(value) || value !== Math.floor(value) || value < min || value > max) {
-		throw new RangeError(`${name} must be an integer between ${min} and ${max}.`);
-	}
-}
 
 const HasLed = <TBase extends DeviceConstructor<M5ChainDevice>>(Base: TBase) =>
 	class extends Base {

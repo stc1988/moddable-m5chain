@@ -58,3 +58,5 @@ assertThrows(() => assertSwitchThresholds(100, -1), /thresholds.close/);
 assertThrows(() => assertSwitchThresholds(100, 100), /greater than/);
 assertThrows(() => assertSwitchThresholds(100, 101), /greater than/);
 assertThrows(() => assertSwitchThresholds(100.5, 10), /thresholds.open/);
+
+assertThrows(() => switchStatusFromEventPacket(new Uint8Array(7)), /Switch event packet is too short.*offset 7/);

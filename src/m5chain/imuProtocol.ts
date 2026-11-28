@@ -1,3 +1,5 @@
+import { assertIntegerInRange, packetPayloadView } from "m5chainDevice";
+
 export const IMU_COMMAND = Object.freeze({
 	GET_ACCEL_DATA: 0x30,
 	GET_GYRO_DATA: 0x31,
@@ -57,12 +59,10 @@ export type IMUTemperatureThreshold = { low: number; high: number };
 export type IMUWarning = { accel: boolean; gyro: boolean; temperature: 0 | 1 | 2 | 3 };
 
 export function imuPacketView(packet: Uint8Array, payloadSize: number): DataView {
-	if (packet.length !== payloadSize + 9) throw new Error("IMU response has an invalid payload length.");
-	return new DataView(packet.buffer, packet.byteOffset + 6, payloadSize);
+	return packetPayloadView(packet, payloadSize, "IMU");
 }
 export function imuInteger(name: string, value: number, max: number): void {
-	if (!Number.isInteger(value) || value < 0 || value > max)
-		throw new RangeError(`${name} must be an integer between 0 and ${max}.`);
+	assertIntegerInRange(name, value, 0, max);
 }
 export function assertIMUAccelRange(value: number): asserts value is IMUAccelRange {
 	imuInteger("accelRange", value, 3);

@@ -1,4 +1,4 @@
-import { readPacketByte } from "m5chainDevice";
+import { packetPayloadView, readPacketByte } from "m5chainDevice";
 
 export const ENV_COMMAND = Object.freeze({
 	GET_AHT20_DATA: 0x30,
@@ -73,8 +73,7 @@ export type ENVWarning = {
 };
 
 export function envPacketView(packet: Uint8Array, payloadSize: number): DataView {
-	if (packet.length !== payloadSize + 9) throw new Error("ENV response has an invalid payload length.");
-	return new DataView(packet.buffer, packet.byteOffset + 6, payloadSize);
+	return packetPayloadView(packet, payloadSize, "ENV");
 }
 
 export function envScaledInteger(name: string, value: number, scale: number, min: number, max: number): number {

@@ -52,3 +52,5 @@ assertMICTriggerInterval(1000);
 assertThrows(() => assertMICTriggerInterval(299), /integer between 300 and 1000/);
 assertThrows(() => assertMICTriggerInterval(1001), /integer between 300 and 1000/);
 assertThrows(() => assertMICTriggerInterval(300.5), /integer between 300 and 1000/);
+
+assertThrows(() => micTriggerFromEventPacket(new Uint8Array(7)), /MIC event packet is too short.*offset 7/);

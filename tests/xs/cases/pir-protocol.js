@@ -43,3 +43,5 @@ assertPIRHoldSeconds(255);
 assertThrows(() => assertPIRHoldSeconds(-1), /integer between 0 and 255/);
 assertThrows(() => assertPIRHoldSeconds(256), /integer between 0 and 255/);
 assertThrows(() => assertPIRHoldSeconds(1.5), /integer between 0 and 255/);
+
+assertThrows(() => pirStatusFromEventPacket(new Uint8Array(7)), /PIR event packet is too short.*offset 7/);

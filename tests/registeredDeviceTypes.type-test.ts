@@ -14,6 +14,17 @@ import type {
 type Equal<TLeft, TRight> = (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;
 
+type HostDeviceModule = typeof import("../src/m5chain/m5chainDevices/m5chainDevice");
+type ModDeviceModule = typeof import("../src/m5chain/typings/m5chainDevice");
+type _DeviceExportsMatch = Expect<Equal<keyof HostDeviceModule, keyof ModDeviceModule>>;
+type DeviceHelpers = Exclude<keyof HostDeviceModule, "M5ChainDevice" | "withDeviceFeatures">;
+type _DeviceHelperSignaturesMatch = Expect<
+	Equal<Pick<HostDeviceModule, DeviceHelpers>, Pick<ModDeviceModule, DeviceHelpers>>
+>;
+type HostDevice = InstanceType<HostDeviceModule["M5ChainDevice"]>;
+type ModDevice = InstanceType<ModDeviceModule["M5ChainDevice"]>;
+type _DevicePublicSurfaceMatches = Expect<Equal<Pick<HostDevice, keyof HostDevice>, Pick<ModDevice, keyof ModDevice>>>;
+
 type SampleHandlerResult = ReturnType<Exclude<SampleHandler<number>, null>>;
 type _SampleHandlerReturnsVoidOrPromise = Expect<Equal<SampleHandlerResult, void | Promise<void>>>;
 
@@ -76,6 +87,12 @@ new M5Chain({ deviceClasses: [], transport, port: 2 });
 M5ChainEncoder.DEVICE_TYPE = 2;
 type _EncoderIdIsLiteral = Expect<Equal<typeof M5ChainEncoder.DEVICE_TYPE, 1>>;
 for (const device of chain.devices) {
+	// @ts-expect-error Applications cannot access the runtime bus through discovered devices.
+	device.bus;
+	// @ts-expect-error Sample reads belong to the internal polling loop.
+	device.readSample();
+	// @ts-expect-error Device disconnection is owned by the runtime.
+	device._markDisconnected();
 	if (device.kind === "angle") {
 		await device.configure({ rotationDirection: 0 });
 		// @ts-expect-error Angle has no key settings.

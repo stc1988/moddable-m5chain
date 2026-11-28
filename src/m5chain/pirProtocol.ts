@@ -1,3 +1,5 @@
+import { readPacketByte } from "m5chainDevice";
+
 export const PIR_STATUS = Object.freeze({
 	NO_PERSON: 0,
 	PERSON_DETECTED: 1,
@@ -21,14 +23,6 @@ export const PIR_COMMAND = Object.freeze({
 
 const PIR_EVENT_TYPE = 0x05;
 
-function readPIRPacketByte(buffer: Uint8Array, offset: number): number {
-	const value = buffer[offset];
-	if (value === undefined) {
-		throw new Error(`PIR event packet is too short (missing byte at offset ${offset}).`);
-	}
-	return value;
-}
-
 export function pirStatusFromValue(value: number): PIRStatus {
 	switch (value) {
 		case PIR_STATUS.NO_PERSON:
@@ -41,11 +35,11 @@ export function pirStatusFromValue(value: number): PIRStatus {
 }
 
 export function pirStatusFromEventPacket(buffer: Uint8Array): PIRStatus {
-	const eventType = readPIRPacketByte(buffer, 7);
+	const eventType = readPacketByte(buffer, 7, "PIR", "event packet");
 	if (eventType !== PIR_EVENT_TYPE) {
 		throw new Error(`Unknown PIR event type: ${eventType}`);
 	}
-	return pirStatusFromValue(readPIRPacketByte(buffer, 6));
+	return pirStatusFromValue(readPacketByte(buffer, 6, "PIR", "event packet"));
 }
 
 export function pirReportModeToValue(mode: PIRReportMode): number {
