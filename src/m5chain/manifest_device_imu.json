@@ -1,0 +1,5 @@
+{
+	"include": ["./manifest_feature_led.json", "./manifest_feature_sample.json"],
+	"modules": { "m5chainIMU": "./m5chainDevices/m5chainIMU", "imuProtocol": "./imuProtocol" },
+	"preload": ["m5chainIMU", "imuProtocol"]
+}

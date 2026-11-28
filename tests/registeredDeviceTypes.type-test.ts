@@ -156,6 +156,32 @@ const BaseDevice = withDeviceFeatures();
 type _EmptyCompositionKeepsBaseCommands = Expect<Equal<typeof BaseDevice.CMD.GET_UID, 0xf8>>;
 
 import M5ChainENV, { ENV_RATE, type ENVSample, type ENVWarning } from "m5chainENV";
+import M5ChainIMU, { IMU_ACCEL_RANGE, IMU_GYRO_ODR, type IMUSample, type IMUWarning } from "m5chainIMU";
+
+const imuChain = new M5Chain({ deviceClasses: [M5ChainIMU], transport });
+for (const device of imuChain.devices) {
+	if (device.kind === "imu") {
+		await device.configure({ accelRange: IMU_ACCEL_RANGE.G_4, gyroODR: IMU_GYRO_ODR.HZ_104 });
+		device.onSample = (sample) => {
+			const value: IMUSample = sample;
+			void value;
+		};
+		device.onWarning = (warning) => {
+			const value: IMUWarning = warning;
+			void value;
+		};
+		const sample: IMUSample | undefined = device.sample();
+		void sample;
+		// @ts-expect-error IMU has no key reporting.
+		device.onKeyEvent = null;
+		// @ts-expect-error Gyroscope range codes are not contiguous.
+		await device.configure({ gyroRange: 3 });
+		// @ts-expect-error 1.6 Hz is accelerometer-only.
+		await device.configure({ gyroODR: 11 });
+		// @ts-expect-error Motion thresholds require both channels.
+		await device.configure({ motionThreshold: { accel: 50 } });
+	}
+}
 
 const envChain = new M5Chain({ deviceClasses: [M5ChainENV], transport });
 for (const device of envChain.devices) {
