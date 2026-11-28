@@ -120,12 +120,13 @@ with a particular instance. See the [API and lifecycle reference](docs/api.md) f
 
 ### For Chain-Sensor
 
-| Device                                             | Type ID  | `HasLed` | `HasKey` | `CanSample` | Polled Sample (`onSample`)                  | Device Event Callback | API Guide                      |
-| -------------------------------------------------- | -------- | -------- | -------- | ----------- | ------------------------------------------- | --------------------- | ------------------------------ |
-| [ToF](https://docs.m5stack.com/en/chain/Chain_ToF) | `0x0005` | Yes      | No       | Yes         | Distance in mm                              | —                     | [ToF API](docs/devices/tof.md) |
-| [PIR](https://docs.m5stack.com/en/chain/Chain_PIR) | `0x0009` | Yes      | No       | Yes         | Presence status                             | `onPresenceChanged`   | [PIR API](docs/devices/pir.md) |
-| [ENV](https://docs.m5stack.com/en/chain/Chain_ENV) | `0x000F` | Yes      | No       | Yes         | Temperature, humidity, pressure, altitude   | `onWarning`           | [ENV API](docs/devices/env.md) |
-| [IMU](https://docs.m5stack.com/en/chain/Chain_IMU) | `0x0010` | Yes      | No       | Yes         | Acceleration, angular velocity, temperature | `onWarning`           | [IMU API](docs/devices/imu.md) |
+| Device                                                   | Type ID  | `HasLed` | `HasKey` | `CanSample` | Polled Sample (`onSample`)                  | Device Event Callback | API Guide                            |
+| -------------------------------------------------------- | -------- | -------- | -------- | ----------- | ------------------------------------------- | --------------------- | ------------------------------------ |
+| [ToF](https://docs.m5stack.com/en/chain/Chain_ToF)       | `0x0005` | Yes      | No       | Yes         | Distance in mm                              | —                     | [ToF API](docs/devices/tof.md)       |
+| [PIR](https://docs.m5stack.com/en/chain/Chain_PIR)       | `0x0009` | Yes      | No       | Yes         | Presence status                             | `onPresenceChanged`   | [PIR API](docs/devices/pir.md)       |
+| [ENV](https://docs.m5stack.com/en/chain/Chain_ENV)       | `0x000F` | Yes      | No       | Yes         | Temperature, humidity, pressure, altitude   | `onWarning`           | [ENV API](docs/devices/env.md)       |
+| [IMU](https://docs.m5stack.com/en/chain/Chain_IMU)       | `0x0010` | Yes      | No       | Yes         | Acceleration, angular velocity, temperature | `onWarning`           | [IMU API](docs/devices/imu.md)       |
+| [DLight](https://docs.m5stack.com/en/chain/Chain_DLight) | `0x0011` | Yes      | No       | Yes         | Illuminance (integer lux)                   | `onThresholdCrossed`  | [DLight API](docs/devices/dlight.md) |
 
 ### Unit
 

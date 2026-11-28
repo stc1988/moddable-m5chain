@@ -67,6 +67,11 @@ function attachDeviceHandlers(device: M5ChainDevice) {
 			};
 			break;
 
+		case "dlight":
+			device.onSample = (lux) => log(`${deviceLabel(device)} illuminance=${lux} lux`);
+			device.onThresholdCrossed = (trigger) => log(`${deviceLabel(device)} light threshold transition=${trigger}`);
+			break;
+
 		case "imu":
 			device.onSample = (sample) => {
 				log(

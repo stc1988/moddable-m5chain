@@ -1,6 +1,7 @@
 import M5ChainAngle from "m5chainAngle";
 import M5ChainBuzzer from "m5chainBuzzer";
 import M5ChainChainBus from "m5chainChainBus";
+import M5ChainDLight from "m5chainDLight";
 import M5ChainENV from "m5chainENV";
 import M5ChainEncoder from "m5chainEncoder";
 import M5ChainIMU from "m5chainIMU";
@@ -29,6 +30,7 @@ const M5CHAIN_DEVICE_CLASSES = Object.freeze([
 	M5ChainSwitch,
 	M5ChainENV,
 	M5ChainIMU,
+	M5ChainDLight,
 ]);
 type M5ChainDevice = RegisteredM5ChainDevice<typeof M5CHAIN_DEVICE_CLASSES>;
 
