@@ -1,0 +1,4 @@
+interface:
+  display_name: "M5Chainデバイス追加"
+  short_description: "新規Chainデバイスの調査・実装・検証・サイズ記録更新からPR作成まで進める"
+  default_prompt: "$m5chain-add-device を使って、指定したChainデバイスをこのリポジトリに追加してください。"
