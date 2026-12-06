@@ -5,6 +5,8 @@ Run the commands below from the repository root.
 
 ## Contribution policy
 
+- Inspect the affected implementation and tests before changing code. Read relevant manifests, examples, and
+  documentation. Treat the implementation and tests as authoritative when documentation disagrees with them.
 - Optimize the public API for application developers while keeping the implementation maintainable.
 - Do not make a breaking public API change without explicit user approval. Update affected documentation and
   examples and describe the migration.
@@ -30,90 +32,32 @@ npm run test:manifests
 selective device inclusion, and preload entries, builds Hosts and Mods, and rejects M5Chain freezing warnings.
 Resolved manifests and build logs are written to `build/validation/`.
 
-Run checks relevant to the changed files. Hardware timing, electrical behavior, and browser audio still require
-manual verification; report any behavior left unverified.
+Run checks relevant to the changed files. Fix failures caused by the change and rerun the affected checks.
+Report the checks performed and any hardware or behavior left unverified. Hardware timing, electrical behavior,
+and browser audio still require manual verification.
 
 ## GitHub Actions dependencies
 
-Workflows use explicit action release tags. Dependabot checks GitHub Actions dependencies weekly.
-
-To generate the workflow dependency lockfile, run the official GitHub CLI extension from the repository root:
-
-```sh
-gh extension install github/gh-actions-lock
-gh actions-lock
-gh actions-lock --verify
-```
-
-Commit the generated `.github/workflows/actions.lock` together with any workflow changes. Do not edit the lockfile
-by hand. After onboarding, rerun `gh actions-lock` whenever a workflow or an action dependency changes; Dependabot
-updates the corresponding lockfile entries when it updates an onboarded workflow's action versions.
-
-See [GitHub's workflow dependency lockfile documentation](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)
-for availability and runtime behavior. Updating action tags alone does not enable dependency locking; the generated
-lockfile must also be committed.
+When changing workflows or action dependencies, follow the
+[GitHub Actions update skill](../.agents/skills/m5chain-update-actions/SKILL.md).
 
 ## Size measurement
 
-Run `npm run size` to measure debug-build flash usage for the M5Chain Host and its device Mods. The command defaults
-to `esp32/m5atom_matrix` and writes machine-readable JSON plus a Markdown summary to `build/size-report.json` and
-`build/size-report.md`.
-
-```sh
-npm run size
-npm run size -- --target esp32/m5atom_s3
-```
-
-The Host measurement compares the final `xs_esp32.bin` against the same minimal Host without M5Chain. Each device
-measurement compares its final `.xsa` archive against the same `mod-base` archive, so shared features and archive
-overhead are included in the device's standalone cost. These baseline comparisons describe the cost of adopting
-M5Chain or a device, not the size change introduced by a commit or pull request. The JSON field `incrementalBytes`
-also refers to this baseline cost. In PR descriptions, report any before/after change separately, and do not present
-an unchanged Host's baseline cost as a PR size increase. The report records the target, debug configuration, package
-version, and the complete Moddable SDK and M5Chain Git revisions. Results are comparable only when those inputs match.
-
-Use `--mod-only` to skip the Host firmware builds. This also permits measuring Mod archives for targets other than
-ESP32. Use `--output-dir <path>` to choose another report directory.
-
-The repository keeps the latest reviewed measurement for the default target in
-[`measurements/esp32-m5atom_matrix-debug.json`](../measurements/esp32-m5atom_matrix-debug.json), with a corresponding
-[Markdown summary](../measurements/esp32-m5atom_matrix-debug.md). Update both files together after intentionally
-rerunning the measurement under the recorded SDK revision:
-
-```sh
-npm run size -- --snapshot
-```
+For Host and device Mod size measurements, comparisons, and snapshot updates, follow the
+[size measurement skill](../.agents/skills/m5chain-measure-size/SKILL.md).
 
 ## Commits and pull requests
 
 - Keep each commit focused on one coherent change. Run the relevant validation before committing, and report the
   commit hash together with the checks that passed and any hardware or behavior that was not verified.
 - Do not include a package version bump in an ordinary feature or fix commit. Release version changes are created by
-  the release workflow described below.
-- Pull requests should summarize the user-visible behavior, list validation performed, and call out breaking changes
-  or unverified hardware behavior explicitly.
-- Give each pull request one primary release-note label. Prefer `breaking-change`, `device`, `enhancement`, `bug`,
-  `documentation`, `web`, `dependencies`, or `maintenance`; `.github/release.yml` defines the accepted aliases and
-  category order. Use `no-release-notes` or `skip-changelog` only when the merged change should be omitted from the
-  generated release notes. Unlabeled pull requests appear under `Other Changes`.
+  the release workflow linked below.
+- For PR preparation, follow the [pull request skill](../.agents/skills/m5chain-pull-request/SKILL.md).
 
 ## Releases
 
-- Create releases only from the default branch after the intended changes are merged and their required validation
-  has passed. The repository Actions settings must allow `GITHUB_TOKEN` write access, and branch protection must allow
-  the release workflow to push its version commit and tag.
-- Use the `Create GitHub Release` workflow in `.github/workflows/release.yml` through the Actions UI or a
-  `workflow_dispatch` API client. With GitHub CLI, run `gh workflow run release.yml --ref main -f version=1.2.3`.
-  Supply an explicit npm-compatible version without the `v` prefix; the workflow creates the `v<version>` tag.
-- Do not manually edit `package.json` or `package-lock.json`, create the release commit or tag, or publish the GitHub
-  Release unless recovery from a failed workflow has been explicitly authorized. The workflow performs these steps,
-  verifies both version files, confirms the tagged commit contains the requested package version, and atomically
-  pushes the default branch and annotated tag before publishing the release.
-- The workflow uses GitHub's generated Release Notes with `.github/release.yml`. After dispatch, wait for the workflow
-  to complete and verify that the release tag, the `package.json` version at that tag, and the published release version
-  all match before reporting success.
-- The current workflow publishes a normal release. Do not use it for a prerelease or draft release without first
-  updating the workflow to represent that release type explicitly.
+For release preparation, workflow execution, and publication verification, follow the
+[release skill](../.agents/skills/m5chain-release/SKILL.md).
 
 ## Host and Mod type boundary
 

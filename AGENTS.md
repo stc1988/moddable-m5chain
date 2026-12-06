@@ -1,25 +1,21 @@
 # moddable-m5chain agent guide
 
-Follow `$MODDABLE/AGENTS.md` for Moddable SDK development and validation. This file contains only routing instructions
-specific to this repository.
+Read the documents and skills relevant to the task; follow their instructions.
 
-When adding support for a new Chain device, use the repository skill
-[m5chain-add-device](.agents/skills/m5chain-add-device/SKILL.md).
+## Documents
 
-Inspect the affected implementation and tests before changing code. Read manifests, examples, and project
-documentation when they are relevant to the requested change:
+- Repository changes or commits: [docs/development.md](docs/development.md) for contribution policy, validation,
+  and commit policy; read architecture sections relevant to the change.
+- Moddable SDK development or validation: `$MODDABLE/AGENTS.md`.
+- Usage and examples: [README.md](README.md).
+- Public API, lifecycle, callbacks, and runtime behavior: [docs/api.md](docs/api.md).
+- Manifests, Host/Mod integration, pins, and transports: [docs/setup.md](docs/setup.md).
+- Device or feature APIs: [docs/devices](docs/devices/README.md) and [docs/features](docs/features/README.md).
 
-- [README.md](README.md): public usage, supported devices, and examples
-- [docs/api.md](docs/api.md): public API, lifecycle, callbacks, and runtime behavior
-- [docs/setup.md](docs/setup.md): public manifests, Host/Mod integration, pins, and injected transports
-- [docs/development.md](docs/development.md): contribution policy, internal architecture, type boundaries, custom
-  devices, and validation
-- [docs/devices](docs/devices/README.md) and [docs/features](docs/features/README.md): device- and feature-specific APIs
+## Skills
 
-Read only the documents relevant to the requested change. Treat the implementation and tests as authoritative when
-documentation disagrees with them. Follow the change policy and relevant validation in `docs/development.md`. Fix
-failures caused by the requested change, rerun the affected checks, and report the checks performed plus any hardware
-or behavior that remains unverified.
-
-When committing, opening a pull request, or creating a release, follow the corresponding workflow in
-`docs/development.md`. Keep commits focused, and do not include a package version bump in an ordinary change.
+- New Chain device support: [m5chain-add-device](.agents/skills/m5chain-add-device/SKILL.md).
+- Build size measurement or snapshot updates: [m5chain-measure-size](.agents/skills/m5chain-measure-size/SKILL.md).
+- GitHub Actions workflow or action dependency changes: [m5chain-update-actions](.agents/skills/m5chain-update-actions/SKILL.md).
+- PR creation or updates: [m5chain-pull-request](.agents/skills/m5chain-pull-request/SKILL.md).
+- Release creation: [m5chain-release](.agents/skills/m5chain-release/SKILL.md).
