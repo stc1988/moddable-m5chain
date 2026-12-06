@@ -12,20 +12,7 @@ import type { LedColor } from "m5chain";
 | ---------- | --------------------------------------------------------------- |
 | `LedColor` | `{ r: number; g: number; b: number }`, exported from `m5chain`. |
 
-## Used By
-
-- Encoder
-- Angle
-- Key
-- JoyStick
-- ToF
-- Switch
-- PIR
-- MIC
-- Buzzer
-- ENV
-- IMU
-- DLight
+See the [device index](../devices/README.md) for supported devices.
 
 ## Common Device Methods
 

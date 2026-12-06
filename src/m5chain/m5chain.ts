@@ -77,11 +77,11 @@ function loadConnectionConfig(): ConnectionConfig {
 
 export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 	static CMD = Object.freeze({
-		GET_DEVICE_TYPE: 0xfb /**< Get device type. */,
-		ENUM_PLEASE: 0xfc /**< Enumeration request. */,
-		HEARTBEAT: 0xfd /**< Heartbeat packet. */,
-		ENUM: 0xfe /**< Enumeration response. */,
-		RESET: 0xff /**< Reset command. */,
+		GET_DEVICE_TYPE: 0xfb,
+		ENUM_PLEASE: 0xfc,
+		HEARTBEAT: 0xfd,
+		ENUM: 0xfe,
+		RESET: 0xff,
 	} as const);
 
 	onDeviceListChanged?: DeviceListChangeHandler<RegisteredM5ChainDevice<TClasses>>;
@@ -784,7 +784,6 @@ export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 		}
 	}
 
-	// internal (not for app)
 	_notifyPollingStateChanged() {
 		this.#updatePollingState();
 	}

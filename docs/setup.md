@@ -123,10 +123,7 @@ Replace `basic` with `led`, `buzzer`, or `matrix` to run another top-level Mod. 
 type; for example, run `examples/chainbus/i2c/manifest.json` with a Gesture Unit or
 `examples/chainbus/gpio-input/manifest.json` with a PIR Unit.
 
-The examples use a shared Host. The shared host
-contains the M5Chain transport, scan, polling, base-device, and UnknownDevice code; concrete device implementations
-come from each Mod.
-That host reserves 8192 XS heap slots so the all-device library and a loaded Mod fit in the fixed-size slot heap.
+The example Host reserves 8192 XS heap slots so the all-device library and a loaded Mod fit in the fixed-size slot heap.
 Applications using their own Mod host should make the equivalent adjustment in the host manifest, not the Mod
 manifest. The larger allocation is required after adding the ChainBus remote-I/O classes to `mod-all`:
 
@@ -183,8 +180,6 @@ Target defaults, `mc/config`, `mod/config`, and constructor options are applied 
 supported. Values in `mc/config` and `mod/config` must be non-negative integers; invalid values are ignored.
 Constructor serial options are passed to the UART driver. For example, application configuration may contain
 `{ "m5chain": { "port": 2, "transmit": 17, "receive": 16 } }`.
-
-See the [quick start](../README.md#quick-start) for the concrete usage pattern.
 
 ## Inject a stream transport for simulation
 

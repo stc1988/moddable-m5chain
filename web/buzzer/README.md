@@ -49,11 +49,7 @@ These tools only operate the browser preview; they do not connect to a physical 
 To try locally, enable `chrome://flags/#enable-webmcp-testing` in a compatible Chrome version, restart Chrome,
 and open the development URL. Use the **Model Context Tool Inspector** extension linked from the
 [Chrome WebMCP documentation](https://developer.chrome.com/docs/ai/webmcp?hl=ja) to inspect and invoke tools.
-For example, call `configure_buzzer` with `{"mode":"note","noteConstant":"C5","durationMs":250}`,
-then `get_buzzer_state` with `{}` and check the visible fields and generated `playNote()` code.
-Try an invalid frequency such as `{"frequencyHz":99}` and verify the previous settings remain unchanged.
 
 This implementation follows the [document-based imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api).
-It does not use the deprecated `navigator.modelContext` API. Browsers without WebMCP keep the ordinary interface.
-Registration failures are logged without preventing normal use. Production availability depends on browser support
+See [WebMCP status](../README.md#webmcp-status) for registration and browser support. Production availability depends on browser support
 and trial enrollment; no origin-trial token is bundled. The page must remain open for tools to be discoverable.

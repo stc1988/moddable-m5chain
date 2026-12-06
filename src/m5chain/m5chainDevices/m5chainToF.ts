@@ -54,11 +54,11 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		GET_DISTANCE: 0x50 /**< Get the measured distance in millimeters. */,
 		SET_MEASUREMENT_TIME: 0x51 /**< Set the measurement time in milliseconds. */,
 		GET_MEASUREMENT_TIME: 0x52 /**< Get the measurement time in milliseconds. */,
-		SET_MEASUREMENT_MODE: 0x53 /**< Set the measurement mode. */,
-		GET_MEASUREMENT_MODE: 0x54 /**< Get the measurement mode. */,
-		SET_MEASUREMENT_STATUS: 0x55 /**< Set the current measurement status. */,
-		GET_MEASUREMENT_STATUS: 0x56 /**< Get the current measurement status. */,
-		GET_MEASUREMENT_COMPLETION_FLAG: 0x57 /**< Get the measurement completion flag. */,
+		SET_MEASUREMENT_MODE: 0x53,
+		GET_MEASUREMENT_MODE: 0x54,
+		SET_MEASUREMENT_STATUS: 0x55,
+		GET_MEASUREMENT_STATUS: 0x56,
+		GET_MEASUREMENT_COMPLETION_FLAG: 0x57,
 	} as const);
 	static MEASUREMENT_MODE = MeasurementMode;
 	static MEASUREMENT_STATUS = MeasurementStatus;

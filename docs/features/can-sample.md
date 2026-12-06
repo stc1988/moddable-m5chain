@@ -12,18 +12,7 @@ import type { SampleHandler } from "types";
 | ------------------ | ------------------------------------------------------------------------ |
 | `SampleHandler<T>` | `((sample: T) => void \| Promise<void>) \| null`, exported from `types`. |
 
-## Used By
-
-- Encoder
-- Angle
-- JoyStick
-- ToF
-- Switch
-- PIR
-- MIC
-- ENV
-- IMU
-- DLight
+See the [device index](../devices/README.md) for supported devices.
 
 ## Methods
 

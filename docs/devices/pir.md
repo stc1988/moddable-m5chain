@@ -18,26 +18,15 @@ import M5ChainPIR, {
 } from "m5chainPIR";
 ```
 
-| Export                     | Description                                               |
-| -------------------------- | --------------------------------------------------------- |
-| `M5ChainPIR`               | Default class export.                                     |
-| `PIR_STATUS`               | Detection values: `NO_PERSON = 0`, `PERSON_DETECTED = 1`. |
-| `PIR_REPORT_MODE`          | Automatic report settings: `DISABLED = 0`, `ENABLED = 1`. |
-| `PIRConfiguration`         | Type accepted by `configure()`.                           |
-| `PIRConfigurationSnapshot` | Type returned by `readConfiguration()`.                   |
-| `PIRPresenceHandler`       | Handler type used by `onPresenceChanged`.                 |
-
-## Capabilities
-
-- Common device API
-- LED API
-- Sample API
-- Automatic presence-change events
+| Export               | Description                                               |
+| -------------------- | --------------------------------------------------------- |
+| `PIR_STATUS`         | Detection values: `NO_PERSON = 0`, `PERSON_DETECTED = 1`. |
+| `PIR_REPORT_MODE`    | Automatic report settings: `DISABLED = 0`, `ENABLED = 1`. |
+| `PIRPresenceHandler` | Handler type used by `onPresenceChanged`.                 |
 
 ## Usage
 
-Register this class in `deviceClasses`. Use the following inside an async `onDeviceListChanged` handler
-while iterating its `devices` list; see the [complete pattern](README.md#import-pattern).
+Use inside the [device-list handler](README.md#import-pattern).
 
 ```ts
 import M5ChainPIR, { PIR_REPORT_MODE, PIR_STATUS } from "m5chainPIR";
@@ -63,8 +52,6 @@ The device reports each PIR state change when report mode is enabled. According 
 
 | Method                             | Description                                                   |
 | ---------------------------------- | ------------------------------------------------------------- |
-| `await device.configure(options)`  | Applies PIR report-mode and hold-time configuration.          |
-| `await device.readConfiguration()` | Reads the current PIR configuration.                          |
 | `await device.getPresenceStatus()` | Reads `PIR_STATUS.NO_PERSON` or `PIR_STATUS.PERSON_DETECTED`. |
 | `await device.isPersonDetected()`  | Returns `true` while the PIR reports a detected person.       |
 
@@ -80,5 +67,5 @@ Saving to flash requires a page erase. Avoid setting `saveToFlash` on frequent c
 
 ## Sample Value
 
-`onSample` receives the latest `PIRStatus` on every poll. `sample()` returns the latest cached value. Use
+`onSample` receives the latest `PIRStatus` on every poll. Use
 `onPresenceChanged` when the device's change-driven automatic report is preferable to periodic polling.

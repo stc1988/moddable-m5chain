@@ -21,27 +21,16 @@ import M5ChainSwitch, {
 } from "m5chainSwitch";
 ```
 
-| Export                        | Description                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| `M5ChainSwitch`               | Default class export.                                                                |
-| `SWITCH_DIRECTION`            | Down-to-up slider direction: `DOWN_TO_UP_DECREASES = 0`, `DOWN_TO_UP_INCREASES = 1`. |
-| `SWITCH_STATUS`               | Threshold-derived state: `CLOSED = 0`, `OPEN = 1`.                                   |
-| `SWITCH_REPORT_MODE`          | Automatic report settings: `DISABLED = 0`, `ENABLED = 1`.                            |
-| `SwitchConfiguration`         | Type accepted by `configure()`.                                                      |
-| `SwitchConfigurationSnapshot` | Type returned by `readConfiguration()`.                                              |
-| `SwitchChangeHandler`         | Handler type used by `onSwitchChanged`.                                              |
-
-## Capabilities
-
-- Common device API
-- LED API
-- Sample API
-- Automatic open/close events
+| Export                | Description                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| `SWITCH_DIRECTION`    | Down-to-up slider direction: `DOWN_TO_UP_DECREASES = 0`, `DOWN_TO_UP_INCREASES = 1`. |
+| `SWITCH_STATUS`       | Threshold-derived state: `CLOSED = 0`, `OPEN = 1`.                                   |
+| `SWITCH_REPORT_MODE`  | Automatic report settings: `DISABLED = 0`, `ENABLED = 1`.                            |
+| `SwitchChangeHandler` | Handler type used by `onSwitchChanged`.                                              |
 
 ## Usage
 
-Register this class in `deviceClasses`. Use the following inside an async `onDeviceListChanged` handler
-while iterating its `devices` list; see the [complete pattern](README.md#import-pattern).
+Use inside the [device-list handler](README.md#import-pattern).
 
 ```ts
 import M5ChainSwitch, { SWITCH_REPORT_MODE, SWITCH_STATUS } from "m5chainSwitch";
@@ -59,14 +48,12 @@ if (device.kind === "switch") {
 
 ## Device-specific Methods
 
-| Method                             | Description                                                  |
-| ---------------------------------- | ------------------------------------------------------------ |
-| `await device.getSwitch12Adc()`    | Reads the 12-bit slider position (`0` to `4095`).            |
-| `await device.getSwitch8Adc()`     | Reads the mapped 8-bit slider position (`0` to `255`).       |
-| `await device.getSwitchStatus()`   | Reads `SWITCH_STATUS.CLOSED` or `SWITCH_STATUS.OPEN`.        |
-| `await device.isOpen()`            | Returns `true` while the threshold-derived state is open.    |
-| `await device.configure(options)`  | Applies direction, threshold, and report-mode configuration. |
-| `await device.readConfiguration()` | Reads the current direction, thresholds, and report mode.    |
+| Method                           | Description                                               |
+| -------------------------------- | --------------------------------------------------------- |
+| `await device.getSwitch12Adc()`  | Reads the 12-bit slider position (`0` to `4095`).         |
+| `await device.getSwitch8Adc()`   | Reads the mapped 8-bit slider position (`0` to `255`).    |
+| `await device.getSwitchStatus()` | Reads `SWITCH_STATUS.CLOSED` or `SWITCH_STATUS.OPEN`.     |
+| `await device.isOpen()`          | Returns `true` while the threshold-derived state is open. |
 
 ## Configuration
 
@@ -81,5 +68,5 @@ Saving to flash requires a page erase. Avoid setting `saveToFlash` on frequent c
 
 ## Sample Value
 
-`onSample` receives the latest 12-bit slider position (`0` to `4095`) on every poll. `sample()` returns the latest cached value.
+`onSample` receives the latest 12-bit slider position (`0` to `4095`) on every poll.
 Use `onSwitchChanged` when threshold-driven automatic reports are preferable to periodic polling.

@@ -37,25 +37,10 @@ applications to keep using recognized devices on the same chain and to report un
 `m5chain`. These application-facing types omit bus transport, initialization, event dispatch, and polling hooks used by
 device implementations. The `m5chainDevices` all-device aggregate also exports its inferred `M5ChainDevice` union.
 
-## LED Features (`HasLed`)
+## Shared features
 
-Available on: Encoder / Angle / Key / JoyStick / ToF / Switch / PIR / MIC / ENV / IMU / DLight / Buzzer
-
-RGB channels and LED brightness use integers from `0` to `255`; operations remain asynchronous.
-Brightness previously used `0` to `1`: migrate `0.5` to `128` and `1` to `255`, including matrix brightness settings.
-See [HasLed API](features/has-led.md).
-
-## Key Features (`HasKey`)
-
-Available on: Encoder / Key / JoyStick
-
-See [HasKey API](features/has-key.md).
-
-## Sample Features (`CanSample`)
-
-Available on: Encoder / Angle / JoyStick / ToF / Switch / PIR / MIC / ENV / IMU / DLight
-
-See [CanSample API](features/can-sample.md).
+See [LED](features/has-led.md), [key](features/has-key.md), and [sampling](features/can-sample.md) APIs.
+The [device index](devices/README.md) lists which devices support each feature.
 
 ## Events
 
@@ -85,44 +70,11 @@ through `onError` without stopping connection monitoring.
 
 ### `device.onKeyEvent = (keyEvent) => {}`
 
-Available on devices with `HasKey` (Encoder / Key / JoyStick).
-
-- `status` is a key event, not the pressed/released state
-- Use `KEY_EVENT.SINGLE_CLICK`, `KEY_EVENT.DOUBLE_CLICK`, or `KEY_EVENT.LONG_PRESS`
-
-```js
-import { KEY_EVENT } from "m5chainEncoder";
-
-device.onKeyEvent = async (keyEvent) => {
-	if (keyEvent === KEY_EVENT.SINGLE_CLICK) {
-		await device.setLedColor(255, 0, 0);
-	}
-};
-```
-
-`KEY_EVENT`, `KEY_MODE`, `KEY_STATUS`, and their TypeScript types are exported from the key-capable device modules:
-`m5chainEncoder`, `m5chainKey`, and `m5chainJoyStick`.
+See [HasKey](features/has-key.md) for active reporting, event constants, and handler examples.
 
 ### `device.onSample = (sample) => {}`
 
-Available on devices with `CanSample` (Encoder / Angle / JoyStick / ToF / Switch / PIR / MIC / ENV / IMU / DLight).
-
-If any device has `onSample` set, bus polling starts. It stops when all `onSample` handlers are `null`.
-
-The callback receives the newly acquired sample:
-
-```js
-device.onSample = (sample) => {
-	trace(`sample=${sample}\n`);
-};
-```
-
-The handler may return a promise. Rejections are reported through `m5chain.onError` with
-`context.source === "sample"`.
-
-`device.sample()` remains available as a synchronous accessor for the latest cached sample.
-
-Angle, JoyStick, ToF, Switch, PIR, MIC, ENV, IMU, and DLight dispatch `onSample` with the newly acquired value on every poll. Encoder dispatches `onSample` with the delta from the previous encoder value and skips dispatch while the value is unchanged.
+See [CanSample](features/can-sample.md) for polling, cached values, sample types, and asynchronous handlers.
 
 ### `pir.onPresenceChanged = (status) => {}`
 

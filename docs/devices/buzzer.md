@@ -6,7 +6,9 @@ Protocol: [Chain Buzzer Communication Protocol](https://m5stack-doc.oss-cn-shenz
 
 ## Browser Tone Preview
 
-The [Buzzer Tone Studio](https://stc1988.github.io/moddable-m5chain/buzzer/) is deployed from this repository's `web/buzzer` app. It plays an approximation of Buzzer tones and melodies in the browser and generates copy-ready Moddable code for `playTone()`, `playNote()`, `playMelody()`, or continuous playback. The melody editor shows an estimated playback time and can replace its sequence from pasted `note,beats` CSV text. To run it locally, install the shared web toolchain once with `npm ci --prefix web`, then start it from the repository root with `npm run web:dev`.
+The [Buzzer Tone Studio](https://stc1988.github.io/moddable-m5chain/buzzer/) previews tones and melodies in the browser
+and generates Moddable code. See the [Studio guide](../../web/buzzer/README.md) for CSV import and WebMCP,
+and [web development](../../web/README.md) to run it locally.
 
 Playback starts only after pressing a preview button because browsers require a user gesture before producing audio. The preview approximates the device's PWM duty cycle in its audio synthesis. It is useful for checking pitch, duration, note choice, and the character of a duty-cycle setting, but speaker hardware and browser audio processing mean it will not sound identical to the physical Buzzer.
 
@@ -30,7 +32,6 @@ The constants and types are exported from `m5chainBuzzer` so the M5Chain core do
 
 | Export                  | Description                                               |
 | ----------------------- | --------------------------------------------------------- |
-| `M5ChainBuzzer`         | Default class export.                                     |
 | `BUZZER_MODE`           | Protocol playback modes: `AUTO`, `MANUAL`, and `NOTE`.    |
 | `BUZZER_NOTE`           | `REST`, chromatic notes from `C3` through `B7`, and `C8`. |
 | `BuzzerMode`            | Union of values in `BUZZER_MODE`.                         |
@@ -40,15 +41,6 @@ The constants and types are exported from `m5chainBuzzer` so the M5Chain core do
 | `NoteOptions`           | Options accepted by `playNote()`.                         |
 | `MelodyStep`            | A note or rest and its duration in beats.                 |
 | `MelodyOptions`         | Tempo and optional note gate accepted by `playMelody()`.  |
-
-## Capabilities
-
-- Common device API
-- LED API
-- Timed tone playback
-- Continuous tone playback
-- Note playback
-- Melody playback with rests and cancellable host-side timing
 
 The Buzzer is an output-only device. It does not provide `onSample`, key events, or playback-completion events.
 

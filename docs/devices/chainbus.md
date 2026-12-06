@@ -26,9 +26,6 @@ The library exposes the unit as a regular device class:
 | `kind`         | `"chainbus"`      |
 | Shared feature | `HasLed`          |
 
-The existing `M5Chain` instance continues to own the UART, framing, CRC validation, request serialization,
-enumeration, connection monitoring, and error reporting. No raw UART or second transport is exposed for this device.
-
 ## Public API
 
 The API groups operations by the remote resource they control. Applications do not pass protocol pin identifiers;
@@ -163,51 +160,6 @@ Re-enumeration replaces the device instance, as it does for every other M5Chain 
 and reapply configuration in `onDeviceListChanged`. Events received for an old or disconnected instance are not
 delivered to that instance.
 
-## Protocol Mapping
-
-| Command         | Protocol operation           | Public API                                 |
-| --------------- | ---------------------------- | ------------------------------------------ |
-| `0x10`          | Initialize I2C               | `i2c.configure()`                          |
-| `0x11`          | Raw I2C read                 | `i2c.read()`                               |
-| `0x12`          | Raw I2C write                | `i2c.write()`                              |
-| `0x13`          | I2C register read            | `i2c.readRegister()`                       |
-| `0x14`          | I2C register write           | `i2c.writeRegister()`                      |
-| `0x15`          | List connected I2C addresses | `i2c.scan()`                               |
-| `0x20` / `0x21` | Set/get RGB values           | `HasLed` color methods                     |
-| `0x22` / `0x23` | Set/get RGB brightness       | `HasLed` brightness methods                |
-| `0x30`          | Configure GPIO output        | `gpioN.configure({ mode: "output" })`      |
-| `0x31`          | Set GPIO output level        | `gpioN.write()`                            |
-| `0x32`          | Get GPIO output level        | `gpioN.readOutput()`                       |
-| `0x40`          | Configure GPIO input         | `gpioN.configure({ mode: "input" })`       |
-| `0x41`          | Read GPIO input level        | `gpioN.read()`                             |
-| `0x50`          | Configure GPIO interrupt     | `gpioN.configure({ mode: "interrupt" })`   |
-| `0x60`          | Configure ADC                | `gpioN.configure({ mode: "analog" })`      |
-| `0x61`          | Read ADC                     | `gpioN.readAnalog()`                       |
-| `0x70`          | Read both GPIO working modes | `readConfiguration()` / `gpioN.readMode()` |
-| `0xE0`          | Unsolicited GPIO edge event  | `gpioN.onInterrupt`                        |
-
-The common commands for UID, bootloader version, firmware version, device type, enumeration, heartbeat, and reset are
-already handled by the base device and `M5Chain`; they are not reimplemented by `M5ChainChainBus`.
-
-## Implementation Requirements
-
-- The device implementation uses the existing `ChainBus.sendAndWait()` request path. It must not read from or write
-  to `embedded:io/serial` directly.
-- Numeric inputs, enum-like string values, buffer types, buffer lengths, and incompatible configuration fields are
-  validated before a packet is queued. Request payloads must fit the existing `maxPayloadSize` limit.
-- Responses are validated before any payload byte is read. Validation covers device ID and command matching through
-  the core request path, expected minimum or exact length, operation status where present, count-dependent length,
-  GPIO number, edge value, work-status values, and 12-bit ADC range.
-- Multi-byte register addresses and ADC values follow the protocol's little-endian representation.
-- Operation status `1` means success. Status `0` rejects as an operation failure and status `2` rejects as a mode
-  mismatch. Missing, undocumented, or otherwise invalid status values reject as malformed responses.
-- Variable-length I2C responses return newly allocated `Uint8Array` values rather than a view into the shared receive
-  or command buffers.
-- Commands remain serialized with all other M5Chain traffic. I2C and GPIO objects do not add independent queues or
-  permit concurrent wire operations.
-- The implementation should keep protocol conversion and validation in a device-specific protocol module, following
-  the existing Buzzer, matrix, and PIR patterns.
-
 ## Protocol Ambiguities
 
 The source documents contain details that an implementation must resolve conservatively:
@@ -222,41 +174,7 @@ The source documents contain details that an implementation must resolve conserv
 - The protocol describes a maximum packet length of 256 bytes and maximum I2C transfer length of 64 bytes. The lower
   I2C limit governs the public I2C methods even when the transport has room for a larger payload.
 
-## Integration
+## Hardware verification
 
-The device runtime and protocol modules are available through `manifests/devices/chainbus.json`. The all-device
-manifest includes them and adds `M5ChainChainBus` to the inferred `m5chainDevices` union. Preloaded constants and
-command tables remain frozen.
-
-The API deliberately does not copy the Arduino library's pointer-based status/result interface. Promise resolution,
-typed values, resource-specific objects, and exceptions match this library's existing TypeScript-facing conventions
-while preserving every operation exposed by the device protocol.
-
-## Validation and Acceptance Criteria
-
-Protocol tests using an injected stream transport must cover:
-
-- Every command in the mapping table with a valid response.
-- Operation failure, mode mismatch, unknown status, truncated response, excess response data, and invalid returned
-  enum values.
-- I2C transfer lengths 1 and 64, rejection of 0 and 65, 8-bit and 16-bit register addresses, address scan results,
-  and copied return buffers.
-- Each GPIO mode transition and rejection of operations in the wrong mode.
-- Digital low/high values, ADC values 0 and 4095, invalid ADC values, and little-endian decoding.
-- Rising, falling, and both-edge configuration; event routing to GPIO 1 versus GPIO 2; async handler rejection; and
-  suppression after disconnect.
-- Disconnect and re-enumeration, including creation of a new instance without retained handlers or assumed hardware
-  configuration.
-- Interaction with polling and connection checks to confirm all requests still use the shared serialized queue.
-
-Type tests must cover `kind` narrowing, the resource interfaces, configuration discriminated unions, callback types,
-and Host/Mod declaration parity. Manifest validation must cover both standalone Host and Mod builds and inspect the
-flattened manifests for the new runtime and preload entries.
-
-The simulator can verify framing, validation, request ordering, state-independent behavior, and event dispatch. Real
-hardware validation is still required for 100/400 kHz I2C operation, electrical pull and drive behavior, actual ADC
-accuracy and reference voltage, interrupt timing, hot swapping, and mixed-device chains.
-
-Implementation is acceptable only when all protocol operations are reachable through the public API, malformed or
-failed responses cannot be mistaken for valid values, existing M5Chain devices remain unaffected, and the hardware-
-only gaps above are explicitly reported with the test results.
+Simulator tests do not verify 100/400 kHz I2C operation, electrical pull and drive behavior, ADC accuracy and
+reference voltage, interrupt timing, hot swapping, or mixed-device chains. These require real hardware.

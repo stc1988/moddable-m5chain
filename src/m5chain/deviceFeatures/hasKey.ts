@@ -121,11 +121,11 @@ const HasKey = <TBase extends DeviceConstructor<M5ChainDevice>>(Base: TBase) =>
 	class extends Base {
 		static CMD = Object.freeze({
 			KEY: Object.freeze({
-				GET_STATUS: 0xe1 /**< Get key status. */,
-				SET_TRIGGER_TIMEOUT: 0xe2 /**< Set trigger timeout. */,
-				GET_TRIGGER_TIMEOUT: 0xe3 /**< Get trigger timeout. */,
-				SET_MODE: 0xe4 /**< Set key mode. */,
-				GET_MODE: 0xe5 /**< Get key mode. */,
+				GET_STATUS: 0xe1,
+				SET_TRIGGER_TIMEOUT: 0xe2,
+				GET_TRIGGER_TIMEOUT: 0xe3,
+				SET_MODE: 0xe4,
+				GET_MODE: 0xe5,
 			}),
 		} as const);
 

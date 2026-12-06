@@ -59,9 +59,9 @@ function assertKnownConfigurationOptions(options: DeviceConfiguration, known: st
 
 class M5ChainDevice {
 	static CMD = Object.freeze({
-		GET_UID: 0xf8 /**< Get unique identifier. */,
-		GET_BOOTLOADER_VERSION: 0xf9 /**< Get Bootloader version. */,
-		GET_VERSION_DEVICE: 0xfa /**< Get device software version. */,
+		GET_UID: 0xf8,
+		GET_BOOTLOADER_VERSION: 0xf9,
+		GET_VERSION_DEVICE: 0xfa,
 	} as const);
 
 	#bus: ChainBus;
@@ -127,9 +127,6 @@ class M5ChainDevice {
 		return {};
 	}
 
-	//  UID_Type UID type
-	//  0: 4-byte UID
-	//  1: 12-byte UID
 	async getUID(uidType = 1): Promise<string> {
 		const size = uidType === 0 ? 4 : 12;
 		this.bus.cmdBuffer[0] = uidType;

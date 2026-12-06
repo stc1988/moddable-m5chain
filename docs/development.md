@@ -29,7 +29,7 @@ mcrun -dn -m -p esp32/m5atom_matrix -t build ./examples/basic/manifest.json
 ```
 
 `test:xs` builds the library test host for the Moddable simulator and drives the test262-style test suite through
-`xsdb`. `test:web` runs the web package's Node.js test suite. `npm test` runs both suites in that order.
+`xsdb`. `npm test` runs the size-script tests, XS tests, and web tests.
 
 The default TypeScript configuration checks the implementation, examples, and TypeScript tests. The
 `tsconfig.mod.json` configuration checks the tests again with the core module specifiers mapped to the Mod-facing
@@ -167,27 +167,6 @@ matcher. UART requests are serialized; queued request payloads are copied before
 command buffer. An uncontended request starts immediately; overlapping requests wait in the queue. The UART adapter
 writes each stream chunk in smaller pieces as FIFO capacity becomes available.
 
-## Device creation and sampling
-
-Applications select supported device classes with the required `deviceClasses` option. The registry is copied during
-construction, and unregistered device types become `UnknownDevice`. LED, key, and sampling behavior is composed with
-`withDeviceFeatures(...)`; Mono and RGB share the matrix-display base class.
-
-Public sample-capable APIs use `onSample` and synchronous `sample()` terminology. UART sampling remains internal to
-the poll loop through `readSample()`. Angle, JoyStick, ToF, Switch, PIR, MIC, ENV, and IMU dispatch every successfully read
-value. Encoder dispatches only when its value changes and exposes the delta from the previous value. Internal
-scheduling may retain poll terminology such as `pollingInterval`.
-
-## Type-safe device APIs
-
-TypeScript rejects combining a custom `transport` with UART port or pins. Key settings belong to
-`KeyDeviceConfiguration` and `KeyDeviceConfigurationSnapshot`, used only by key-capable devices.
-Device-specific configuration types expose the settings accepted by that device. Fixed `DEVICE_TYPE` fields
-are `static readonly`.
-
-`withDeviceFeatures(...)` preserves the methods and sample types of the supplied mixins, so device classes
-do not need a matching interface declaration to advertise those methods. Overrides must use `override`.
-
 ## Custom devices
 
 In TypeScript, every registered class must implement the complete M5Chain runtime device contract in addition to its
@@ -197,7 +176,8 @@ longer accepted as an `M5ChainDeviceClass`.
 
 ## Feature composition
 
-Device classes compose features with `withDeviceFeatures(...)`.
+Device classes compose features with `withDeviceFeatures(...)`, which preserves the methods and sample types of
+the supplied mixins. A matching interface declaration is unnecessary.
 
 ```ts
 import CanSample from "canSample";

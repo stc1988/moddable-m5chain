@@ -1,10 +1,8 @@
 # Device API Guides
 
-This directory keeps device-specific API documentation separate from the main README.
-
-The main README should stay focused on installation, startup, the event model, and shared APIs. Add or expand per-device examples here when a device needs method-level details, TypeScript import notes, or usage patterns that would make the README harder to scan.
-
-Shared mixin APIs are documented separately in [Feature API Guides](../features/README.md).
+All devices provide the [common device API](../api.md#common-device-api-m5chaindevice).
+Shared LED, key, and sampling methods are documented in [Feature API Guides](../features/README.md).
+The device guides below cover additional methods, configuration, units, and protocol constraints.
 
 ## Devices
 
@@ -28,6 +26,9 @@ Shared mixin APIs are documented separately in [Feature API Guides](../features/
 | Unknown                 | `M5ChainUnknownDevice` | `m5chainUnknownDevice` | Common device information                                   |
 
 ## Import Pattern
+
+Each module exports its device class as the default export. Device-specific `*Configuration` types describe
+`configure()` inputs; `*ConfigurationSnapshot` types describe `readConfiguration()` results.
 
 Applications import the device classes they support, pass them to `M5Chain`, and narrow the inferred device union with
 `device.kind`.

@@ -18,26 +18,15 @@ import M5ChainMIC, {
 } from "m5chainMIC";
 ```
 
-| Export                     | Description                                                               |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `M5ChainMIC`               | Default class export.                                                     |
-| `MIC_REPORT_MODE`          | Automatic report settings: `DISABLED = 0`, `ENABLED = 1`.                 |
-| `MIC_TRIGGER`              | Threshold crossings: `LOW_THRESHOLD = 0x0300`, `HIGH_THRESHOLD = 0x0301`. |
-| `MICConfiguration`         | Type accepted by `configure()`.                                           |
-| `MICConfigurationSnapshot` | Type returned by `readConfiguration()`.                                   |
-| `MICThresholdHandler`      | Handler type used by `onThresholdCrossed`.                                |
-
-## Capabilities
-
-- Common device API
-- LED API
-- Sample API
-- Automatic threshold-crossing events
+| Export                | Description                                                               |
+| --------------------- | ------------------------------------------------------------------------- |
+| `MIC_REPORT_MODE`     | Automatic report settings: `DISABLED = 0`, `ENABLED = 1`.                 |
+| `MIC_TRIGGER`         | Threshold crossings: `LOW_THRESHOLD = 0x0300`, `HIGH_THRESHOLD = 0x0301`. |
+| `MICThresholdHandler` | Handler type used by `onThresholdCrossed`.                                |
 
 ## Usage
 
-Register this class in `deviceClasses`. Use the following inside an async `onDeviceListChanged` handler
-while iterating its `devices` list; see the [complete pattern](README.md#import-pattern).
+Use inside the [device-list handler](README.md#import-pattern).
 
 ```ts
 import M5ChainMIC, { MIC_REPORT_MODE, MIC_TRIGGER } from "m5chainMIC";
@@ -61,12 +50,10 @@ if (device.kind === "mic") {
 
 ## Device-specific Methods
 
-| Method                             | Description                                                         |
-| ---------------------------------- | ------------------------------------------------------------------- |
-| `await device.getMic12Adc()`       | Reads the 12-bit microphone signal (`0` to `4095`).                 |
-| `await device.getMic8Adc()`        | Reads the mapped 8-bit microphone signal (`0` to `255`).            |
-| `await device.configure(options)`  | Applies threshold, report-mode, and trigger-interval configuration. |
-| `await device.readConfiguration()` | Reads the current threshold, report mode, and trigger interval.     |
+| Method                       | Description                                              |
+| ---------------------------- | -------------------------------------------------------- |
+| `await device.getMic12Adc()` | Reads the 12-bit microphone signal (`0` to `4095`).      |
+| `await device.getMic8Adc()`  | Reads the mapped 8-bit microphone signal (`0` to `255`). |
 
 ## Configuration
 
