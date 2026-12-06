@@ -32,10 +32,10 @@ class M5ChainAngle extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	override readonly kind = "angle" as const;
 	static override CMD = Object.freeze({
 		...super.CMD,
-		GET_12ADC: 0x30 /**< Command to get the latest 12-bit ADC value */,
-		GET_8ADC: 0x31 /**< Command to get the latest 8-bit mapped ADC value */,
-		SET_CLOCKWISE_STATUS: 0x32 /**< Command to set the clockwise direction status */,
-		GET_CLOCKWISE_STATUS: 0x33 /**< Command to get the current clockwise direction status */,
+		GET_12ADC: 0x30,
+		GET_8ADC: 0x31,
+		SET_CLOCKWISE_STATUS: 0x32,
+		GET_CLOCKWISE_STATUS: 0x33,
 	} as const);
 	static ANGLE_ROTATION_DIRECTION = AngleRotationDirection;
 	override async configure(options: AngleConfiguration = {}): Promise<void> {
@@ -85,8 +85,6 @@ class M5ChainAngle extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		return readPacketByte(packet, 6, "get 8-bit angle ADC");
 	}
 
-	// 0: Clockwise
-	// 1: Counterclockwise
 	async #setAngleRotationDirection(direction: AngleRotationDirection): Promise<void> {
 		const bus = this.bus;
 		const cmdBuffer = bus.cmdBuffer;
@@ -98,8 +96,6 @@ class M5ChainAngle extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		}
 	}
 
-	// 0: Clockwise
-	// 1: Counterclockwise
 	async #getAngleRotationDirection(): Promise<AngleRotationDirection> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainAngle.CMD.GET_CLOCKWISE_STATUS, bus.cmdBuffer, 0);

@@ -81,7 +81,6 @@ class M5ChainENV extends withDeviceFeatures(HasLed, CanSample<ENVSample>()) {
 		if (typeof save !== "boolean") throw new RangeError("saveToFlash must be a boolean.");
 		if (options.saveToFlash !== undefined && options.seaLevelPressure === undefined)
 			throw new RangeError("saveToFlash requires seaLevelPressure.");
-		// Validate the entire configuration before sending any commands.
 		if (options.temperatureRate !== undefined) assertENVRate(options.temperatureRate);
 		if (options.pressureRate !== undefined) assertENVRate(options.pressureRate);
 		if (options.seaLevelPressure !== undefined)

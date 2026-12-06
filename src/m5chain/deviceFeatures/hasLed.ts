@@ -7,7 +7,6 @@ export type HasLedMethods = {
 	getLedColor(): Promise<LedColor>;
 	setLedColors(index: number, num: number, colors: LedColor[]): Promise<void>;
 	getLedColors(index: number, num: number): Promise<LedColor[]>;
-	/** Brightness is an integer from 0 (off) to 255 (maximum). */
 	setLedBrightness(brightness: number, saveToFlash?: boolean): Promise<void>;
 	getLedBrightness(): Promise<number>;
 };
@@ -25,10 +24,10 @@ const HasLed = <TBase extends DeviceConstructor<M5ChainDevice>>(Base: TBase) =>
 	class extends Base {
 		static CMD = Object.freeze({
 			RGB: Object.freeze({
-				SET_RGB_VALUE: 0x20 /**< Set RGB value. */,
-				GET_RGB_VALUE: 0x21 /**< Get RGB value. */,
-				SET_RGB_LIGHT: 0x22 /**< Set RGB brightness. */,
-				GET_RGB_LIGHT: 0x23 /**< Get RGB brightness. */,
+				SET_RGB_VALUE: 0x20,
+				GET_RGB_VALUE: 0x21,
+				SET_RGB_LIGHT: 0x22,
+				GET_RGB_LIGHT: 0x23,
 			}),
 		} as const);
 

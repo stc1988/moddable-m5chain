@@ -45,7 +45,7 @@ export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 	connectionCheckInterval: number;
 	running: boolean;
 	readonly maxPayloadSize: number;
-	cmdBuffer: Uint8Array;
+	cmdBuffer: Uint8Array<ArrayBuffer>;
 	constructor(options: M5ChainOptions<TClasses>);
 	sendPacket(id: number, cmd: number, data: Uint8Array, size: number): void;
 	sendAndWaitForResult(

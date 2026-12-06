@@ -8,8 +8,6 @@
 import { KEY_EVENT, KEY_MODE, KEY_STATUS, type KeyEvent, type KeyMode, type KeyStatus } from "m5chainKey";
 ```
 
-`KEY_EVENT`, `KEY_MODE`, and `KEY_STATUS` values can also be used through their TypeScript types.
-
 | Export       | Description                                                                                                           |
 | ------------ | --------------------------------------------------------------------------------------------------------------------- |
 | `KEY_EVENT`  | Key event constants: `SINGLE_CLICK`, `DOUBLE_CLICK`, `LONG_PRESS`.                                                    |
@@ -20,17 +18,9 @@ import { KEY_EVENT, KEY_MODE, KEY_STATUS, type KeyEvent, type KeyMode, type KeyS
 | `KeyMode`    | Type of values accepted by `configure({ key: { mode } })` and returned by `readConfiguration()`.                      |
 | `KeyStatus`  | Type of key status values used internally by key state reads.                                                         |
 
-Key-capable device modules also re-export `KEY_EVENT`, `KEY_MODE`, `KEY_STATUS`, and their related types:
+Key-capable device modules re-export these constants and their related types.
 
-```ts
-import M5ChainKey, { KEY_EVENT, KEY_MODE, type KeyEvent, type KeyMode } from "m5chainKey";
-```
-
-## Used By
-
-- Encoder
-- Key
-- JoyStick
+See the [device index](../devices/README.md) for supported devices.
 
 ## Usage
 

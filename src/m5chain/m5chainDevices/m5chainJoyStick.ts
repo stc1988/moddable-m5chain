@@ -39,12 +39,12 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 	override readonly kind = "joystick" as const;
 	static override CMD = Object.freeze({
 		...super.CMD,
-		GET_16ADC: 0x30 /**< Command to get 16-bit ADC values */,
-		GET_8ADC: 0x31 /**< Command to get 8-bit ADC values */,
-		GET_ADC_XY_MAPPED_RANGE: 0x32 /**< Command to get mapped range for X and Y axes */,
-		SET_ADC_XY_MAPPED_RANGE: 0x33 /**< Command to set mapped range for X and Y axes */,
-		GET_ADC_XY_MAPPED_INT16_VALUE: 0x34 /**< Command to get 16-bit mapped values for X and Y */,
-		GET_ADC_XY_MAPPED_INT8_VALUE: 0x35 /**< Command to get 8-bit mapped values for X and Y */,
+		GET_16ADC: 0x30,
+		GET_8ADC: 0x31,
+		GET_ADC_XY_MAPPED_RANGE: 0x32,
+		SET_ADC_XY_MAPPED_RANGE: 0x33,
+		GET_ADC_XY_MAPPED_INT16_VALUE: 0x34,
+		GET_ADC_XY_MAPPED_INT8_VALUE: 0x35,
 	} as const);
 	override async configure(options: JoystickConfiguration = {}): Promise<void> {
 		assertKnownConfigurationOptions(options, ["key", "mappedRange"]);
@@ -80,7 +80,6 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 		};
 	}
 
-	// 0 ~ 65535
 	async getJoystick16Adc(): Promise<JoystickValue> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainJoyStick.CMD.GET_16ADC, bus.cmdBuffer, 0);
@@ -89,7 +88,6 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 			y: readPacketUint16LE(packet, 8, "get 16-bit joystick ADC"),
 		};
 	}
-	//0 ~ 255
 	async getJoystick8Adc(): Promise<JoystickValue> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainJoyStick.CMD.GET_8ADC, bus.cmdBuffer, 0);
@@ -121,7 +119,6 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 			throw new Error("configure joystick mapped range failed.\n");
 		}
 	}
-	//-4095-4095
 	async getJoystickMappedInt16Value(): Promise<JoystickValue> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainJoyStick.CMD.GET_ADC_XY_MAPPED_INT16_VALUE, bus.cmdBuffer, 0);
@@ -130,7 +127,6 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 			y: readPacketInt16LE(packet, 8, "get mapped 16-bit joystick value"),
 		};
 	}
-	//  -128~127
 	async getJoystickMappedInt8Value(): Promise<JoystickValue> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainJoyStick.CMD.GET_ADC_XY_MAPPED_INT8_VALUE, bus.cmdBuffer, 0);

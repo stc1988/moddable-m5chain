@@ -250,7 +250,6 @@ await buzzer.playNote({
 		return `await buzzer.startTone(${options}
 });
 
-// Stop it later:
 await buzzer.stopTone();`;
 	}
 
@@ -415,11 +414,7 @@ function releaseTone(): void {
 		currentGain.gain.cancelScheduledValues(now);
 		currentGain.gain.setValueAtTime(currentGain.gain.value, now);
 		currentGain.gain.linearRampToValueAtTime(0, now + 0.012);
-		try {
-			currentOscillator.stop(now + 0.014);
-		} catch {
-			// The scheduled source may already have stopped.
-		}
+		currentOscillator.stop(now + 0.014);
 	}
 }
 

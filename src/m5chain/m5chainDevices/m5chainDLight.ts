@@ -98,18 +98,9 @@ class M5ChainDLight extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		const threshold = options.threshold === undefined ? undefined : { ...options.threshold };
 		if (resolution !== undefined && rate !== undefined) assertDLightTiming(resolution, rate);
 
-		// Read the active timing before writes so partial updates are validated, and
-		// transitions in either direction can be applied without an invalid intermediate pair.
-		let resolutionFirst = false;
 		if (resolution !== undefined || rate !== undefined) {
-			const currentResolution = (await this.#readCode(DLIGHT_COMMAND.GET_RESOLUTION, 4)) as DLightResolution;
-			const currentRate = (await this.#readCode(DLIGHT_COMMAND.GET_RATE, 5)) as DLightRate;
-			assertDLightTiming(resolution ?? currentResolution, rate ?? currentRate);
-			resolutionFirst = resolution !== undefined && dlightTimingIsValid(resolution, currentRate);
+			await this.#updateTimingSafely(resolution, rate);
 		}
-		if (resolutionFirst && resolution !== undefined) await this.#writeByte(DLIGHT_COMMAND.SET_RESOLUTION, resolution);
-		if (rate !== undefined) await this.#writeByte(DLIGHT_COMMAND.SET_RATE, rate);
-		if (!resolutionFirst && resolution !== undefined) await this.#writeByte(DLIGHT_COMMAND.SET_RESOLUTION, resolution);
 		if (gain !== undefined) await this.#writeByte(DLIGHT_COMMAND.SET_GAIN, gain);
 		if (threshold !== undefined) {
 			const data = new Uint8Array(8);
@@ -121,6 +112,18 @@ class M5ChainDLight extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		if (interruptEnabled !== undefined)
 			await this.#writeByte(DLIGHT_COMMAND.SET_INTERRUPT_ENABLE, interruptEnabled ? 1 : 0);
 		if (reportMode !== undefined) await this.#writeByte(DLIGHT_COMMAND.SET_REPORT_MODE, reportMode);
+	}
+
+	async #updateTimingSafely(resolution: DLightResolution | undefined, rate: DLightRate | undefined): Promise<void> {
+		const currentResolution = (await this.#readCode(DLIGHT_COMMAND.GET_RESOLUTION, 4)) as DLightResolution;
+		const currentRate = (await this.#readCode(DLIGHT_COMMAND.GET_RATE, 5)) as DLightRate;
+		assertDLightTiming(resolution ?? currentResolution, rate ?? currentRate);
+		const canSetResolutionBeforeRate = resolution !== undefined && dlightTimingIsValid(resolution, currentRate);
+		if (canSetResolutionBeforeRate && resolution !== undefined)
+			await this.#writeByte(DLIGHT_COMMAND.SET_RESOLUTION, resolution);
+		if (rate !== undefined) await this.#writeByte(DLIGHT_COMMAND.SET_RATE, rate);
+		if (!canSetResolutionBeforeRate && resolution !== undefined)
+			await this.#writeByte(DLIGHT_COMMAND.SET_RESOLUTION, resolution);
 	}
 
 	override async readConfiguration(): Promise<DLightConfigurationSnapshot> {

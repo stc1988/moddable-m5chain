@@ -46,12 +46,12 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 	override readonly kind = "encoder" as const;
 	static override CMD = Object.freeze({
 		...super.CMD,
-		GET_VALUE: 0x10 /**< Get encoder value. */,
-		GET_INC_VALUE: 0x11 /**< Get encoder increment value. */,
-		RESET_VALUE: 0x13 /**< Reset encoder value. */,
-		RESET_INC_VALUE: 0x14 /**< Reset encoder increment value. */,
-		SET_AB_STATUS: 0x15 /**< Set AB status, 0->AB, 1->BA. */,
-		GET_AB_STATUS: 0x16 /**< Get AB status, 0->AB, 1->BA. */,
+		GET_VALUE: 0x10,
+		GET_INC_VALUE: 0x11,
+		RESET_VALUE: 0x13,
+		RESET_INC_VALUE: 0x14,
+		SET_AB_STATUS: 0x15,
+		GET_AB_STATUS: 0x16,
 	} as const);
 	static ENCODER_AB_DIRECTION = EncoderABDirection;
 	static SAVE_TO_FLASH = SaveToFlash;
@@ -92,14 +92,12 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 		return delta;
 	}
 
-	// -32768 ~32767
 	async getEncoderValue(): Promise<number> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.GET_VALUE, bus.cmdBuffer, 0);
 		return readPacketInt16LE(packet, 6, "get encoder value");
 	}
 
-	// -32768 ~32767
 	async getEncoderIncValue(): Promise<number> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.GET_INC_VALUE, bus.cmdBuffer, 0);
@@ -123,12 +121,6 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 			throw new Error("resetEncoderIncValue failed.\n");
 		}
 	}
-	// direct;
-	// 0: Clockwise increase
-	// 1: Clockwise decrease
-	// saveToFlash
-	// 0: Do not save
-	// 1: Save
 	async #setEncoderABDirect(direct: EncoderABDirection, saveToFlash: SaveToFlash = 0): Promise<void> {
 		const bus = this.bus;
 		const cmdBuffer = bus.cmdBuffer;
@@ -141,8 +133,6 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 		}
 	}
 
-	// 0: Clockwise increase
-	// 1: Clockwise decrease
 	async #getEncoderABDirect(): Promise<EncoderABDirection> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.GET_AB_STATUS, bus.cmdBuffer, 0);

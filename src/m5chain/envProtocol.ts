@@ -63,7 +63,6 @@ export type ENVTemperatureThreshold = ENVThreshold & { source: ENVTemperatureSou
 export type ENVAHT20Data = { temperature: number; humidity: number };
 export type ENVSPA06Data = { temperature: number; pressure: number; altitude: number };
 export type ENVSample = ENVAHT20Data & { pressureTemperature: number; pressure: number; altitude: number };
-// Each field retains its last transition code, even when another field caused the report.
 export type ENVWarningState = 0 | 1 | 2 | 3;
 export type ENVWarning = {
 	temperature: ENVWarningState;
