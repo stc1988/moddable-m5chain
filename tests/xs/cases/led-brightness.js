@@ -50,6 +50,9 @@ async function main() {
 		for (const invalid of [-1, 256, 0.5, Number.NaN, Infinity, "128"]) {
 			await assertRejects(device[set](invalid), RangeError);
 		}
+		for (const invalidSave of [0, 1, "true", null]) {
+			await assertRejects(device[set](128, invalidSave), /saveToFlash/);
+		}
 		assert.sameValue(writes.length, count);
 		level = maximum + 1;
 		await assertRejects(device[get](), RangeError);

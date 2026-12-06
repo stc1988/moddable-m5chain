@@ -10,45 +10,28 @@ Run the commands below from the repository root.
   examples and describe the migration.
 - Update public documentation and examples when a public API or observable behavior changes. Internal-only changes do
   not require unrelated documentation edits.
-- Preserve the stable public manifest entry points under `manifests/`; files under `src/m5chain/` are internal.
 - Keep changes focused and organize commits into clean, sensible units.
 
 ## Validation
 
-For library implementation, type, or manifest changes, run:
+The [validation workflow](../.github/workflows/ci.yml) runs lint, Host/Mod type checks, SDK-independent tests, and the
+web build on pull requests. SDK tools, simulators, and ESP32 firmware are built and tested locally.
+
+For library implementation, type, or manifest changes, run the SDK-dependent checks with your installed Moddable SDK
+and ESP32 toolchain:
 
 ```sh
-npm run format
-npm run lint
 npm run test:xs
-npm run test:web
-npm test
-npm run typecheck
-mcconfig -dn -m -p esp32/m5atom_matrix -t build ./examples/manifest.json
-mcrun -dn -m -p esp32/m5atom_matrix -t build ./examples/basic/manifest.json
+npm run test:manifests
 ```
 
-`test:xs` builds the library test host for the Moddable simulator and drives the test262-style test suite through
-`xsdb`. `npm test` runs the size-script tests, XS tests, and web tests.
+`test:contracts` checks shared declarations and public manifest entry points. `test:xs` runs the library tests through
+`xsdb`. `test:manifests` requires the Moddable SDK and ESP32 toolchain; it checks resolved Host/Mod module mappings,
+selective device inclusion, and preload entries, builds Hosts and Mods, and rejects M5Chain freezing warnings.
+Resolved manifests and build logs are written to `build/validation/`.
 
-The default TypeScript configuration checks the implementation, examples, and TypeScript tests. The
-`tsconfig.mod.json` configuration checks the tests again with the core module specifiers mapped to the Mod-facing
-declarations. Both configurations enable `noImplicitOverride` and `noUncheckedIndexedAccess`; packet and collection
-indexing must either validate the requested entry or handle the possibility that it is absent.
-
-The Host and Mod build output should contain no `not frozen` warnings for preloaded M5Chain modules. Module-level
-lookup tables, exported constant objects, and class command tables must remain frozen so preloaded instances can stay
-in flash. See
-[Using XS Preload to Optimize Applications](https://github.com/Moddable-OpenSource/moddable/blob/public/documentation/xs/preload.md).
-
-After changing a manifest's `modules`, `include`, or `preload`, inspect the generated `manifest_flat.json` under the
-corresponding `build/tmp/` directory. Confirm that the expected modules and preload entries are present. A successful
-build alone does not prove that an imported module was supplied by the resolved manifests; a missing module may fail
-only when the import is evaluated at runtime.
-
-Documentation-only and web-only changes do not require unrelated device builds. Run the formatter, linter, tests, and
-builds relevant to the affected files, and report hardware behavior that remains unverified. For changes under
-`web/`, run `npm run web:build` in addition to formatting and linting.
+Run checks relevant to the changed files. Hardware timing, electrical behavior, and browser audio still require
+manual verification; report any behavior left unverified.
 
 ## GitHub Actions dependencies
 
@@ -142,14 +125,6 @@ The Host owns the core runtime. `src/m5chain/manifest_host.json` maps `m5chain`,
 implementation sources. Mods compile against the Host-owned runtime through declaration-only mappings in
 `src/m5chain/manifest_mod_base.json` and `src/m5chain/typings/`.
 
-Keep these two type surfaces synchronized:
-
-- Changes to `src/m5chain/types.ts` must be reflected in `src/m5chain/typings/types.d.ts`.
-- Public API changes to `src/m5chain/m5chain.ts` or `src/m5chain/m5chainDevices/m5chainDevice.ts` must be reflected in
-  the corresponding declaration under `src/m5chain/typings/`.
-- Do not add runtime behavior under `src/m5chain/typings/`.
-- Validate both the Host application and a Mod after changing either surface.
-
 ## Bus and transport architecture
 
 `M5Chain` consumes an `M5ChainTransport` containing a `ReadableStream<Uint8Array>` and a
@@ -220,6 +195,5 @@ argument, so its result and the value accepted by `dispatchOnSample()` cannot dr
 
 ## LED implementation
 
-`HasLed` contributes RGB command IDs under `CMD.RGB`. It expects the composed device class to provide `id`, `bus`, and the base command contract from `M5ChainDevice`.
-
-The implementation validates LED indexes, LED counts, RGB channel values, brightness, and `saveToFlash` before sending commands to the bus.
+`HasLed` contributes RGB command IDs under `CMD.RGB`. It expects the composed device class to provide `id`, `bus`,
+and the base command contract from `M5ChainDevice`.

@@ -14,9 +14,35 @@ import type {
 type Equal<TLeft, TRight> = (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;
 
+type HostChainModule = typeof import("../src/m5chain/m5chain");
+type ModChainModule = typeof import("../src/m5chain/typings/m5chain");
+type _ChainExportsMatch = Expect<Equal<keyof HostChainModule, keyof ModChainModule>>;
+type _ChainStaticMembersMatch = Expect<Equal<keyof HostChainModule["default"], keyof ModChainModule["default"]>>;
+type _ChainCommandsMatch = Expect<Equal<HostChainModule["default"]["CMD"], ModChainModule["default"]["CMD"]>>;
+type HostChain = import("../src/m5chain/m5chain").default<readonly []>;
+type ModChain = import("../src/m5chain/typings/m5chain").default<readonly []>;
+type _ChainPublicSurfaceMatches = Expect<
+	Equal<Pick<HostChain, Exclude<keyof HostChain, "_notifyPollingStateChanged">>, Pick<ModChain, keyof ModChain>>
+>;
+type HostChainOptions = import("../src/m5chain/m5chain").M5ChainOptions<readonly []>;
+type ModChainOptions = import("../src/m5chain/typings/m5chain").M5ChainOptions<readonly []>;
+type _ChainOptionsMatch = Expect<Equal<HostChainOptions, ModChainOptions>>;
+type RegisteredClasses = readonly [typeof import("m5chainEncoder").default, typeof import("m5chainAngle").default];
+type HostRegisteredChain = import("../src/m5chain/m5chain").default<RegisteredClasses>;
+type ModRegisteredChain = import("../src/m5chain/typings/m5chain").default<RegisteredClasses>;
+type _RegisteredChainPublicSurfaceMatches = Expect<
+	Equal<
+		Pick<HostRegisteredChain, Exclude<keyof HostRegisteredChain, "_notifyPollingStateChanged">>,
+		Pick<ModRegisteredChain, keyof ModRegisteredChain>
+	>
+>;
+
 type HostDeviceModule = typeof import("../src/m5chain/m5chainDevices/m5chainDevice");
 type ModDeviceModule = typeof import("../src/m5chain/typings/m5chainDevice");
 type _DeviceExportsMatch = Expect<Equal<keyof HostDeviceModule, keyof ModDeviceModule>>;
+type _DeviceCommandsMatch = Expect<
+	Equal<HostDeviceModule["M5ChainDevice"]["CMD"], ModDeviceModule["M5ChainDevice"]["CMD"]>
+>;
 type DeviceHelpers = Exclude<keyof HostDeviceModule, "M5ChainDevice" | "withDeviceFeatures">;
 type _DeviceHelperSignaturesMatch = Expect<
 	Equal<Pick<HostDeviceModule, DeviceHelpers>, Pick<ModDeviceModule, DeviceHelpers>>
