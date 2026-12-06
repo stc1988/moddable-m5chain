@@ -28,7 +28,6 @@ export {
 
 export type MatrixDisplayConfiguration = DeviceConfiguration & {
 	rotation?: MatrixRotation;
-	/** Brightness is an integer from 0 (off) to 255 (maximum). */
 	brightness?: number;
 	saveToFlash?: boolean;
 };
@@ -39,9 +38,7 @@ export type MatrixDisplayConfigurationSnapshot = DeviceConfigurationSnapshot & {
 };
 
 export type MatrixAnimationOptions = {
-	/** Minimum time to hold each frame, in milliseconds. Defaults to 250. */
 	frameDurationMs?: number;
-	/** Repeat until stopAnimation() is called. Defaults to false. */
 	loop?: boolean;
 };
 

@@ -80,7 +80,6 @@ export function dlightTriggerFromPacket(packet: Uint8Array): DLightTrigger {
 	const view = dlightPacketView(packet, 2);
 	if (view.getUint8(1) !== 0x11) throw new Error("Unknown DLight report type.");
 	const status = view.getUint8(0);
-	// Only bit0-bit1 describe this report's transition.
 	return (status & 3) as DLightTrigger;
 }
 

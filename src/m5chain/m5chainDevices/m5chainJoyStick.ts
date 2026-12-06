@@ -119,7 +119,6 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 			throw new Error("configure joystick mapped range failed.\n");
 		}
 	}
-	// Mapped output is limited to -4095 through 4095.
 	async getJoystickMappedInt16Value(): Promise<JoystickValue> {
 		const bus = this.bus;
 		const packet = await bus.sendAndWait(this.id, M5ChainJoyStick.CMD.GET_ADC_XY_MAPPED_INT16_VALUE, bus.cmdBuffer, 0);

@@ -101,11 +101,7 @@ export default function createSerialTransport(options: SerialTransportOptions): 
 			const reject = pendingWrite?.reject;
 			pendingWrite = undefined;
 			reject?.(new Error("M5Chain serial transport closed during write."));
-			try {
-				readController?.close();
-			} catch {
-				// The consumer may already have canceled the readable stream.
-			}
+			readController?.close();
 			readController = undefined;
 		},
 	};

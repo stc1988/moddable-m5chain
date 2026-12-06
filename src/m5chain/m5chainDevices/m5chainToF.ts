@@ -51,9 +51,9 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	override readonly kind = "tof" as const;
 	static override CMD = Object.freeze({
 		...super.CMD,
-		GET_DISTANCE: 0x50 /**< Get the measured distance in millimeters. */,
-		SET_MEASUREMENT_TIME: 0x51 /**< Set the measurement time in milliseconds. */,
-		GET_MEASUREMENT_TIME: 0x52 /**< Get the measurement time in milliseconds. */,
+		GET_DISTANCE: 0x50,
+		SET_MEASUREMENT_TIME: 0x51,
+		GET_MEASUREMENT_TIME: 0x52,
 		SET_MEASUREMENT_MODE: 0x53,
 		GET_MEASUREMENT_MODE: 0x54,
 		SET_MEASUREMENT_STATUS: 0x55,

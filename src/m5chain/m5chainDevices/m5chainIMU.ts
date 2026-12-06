@@ -79,7 +79,6 @@ class M5ChainIMU extends withDeviceFeatures(HasLed, CanSample<IMUSample>()) {
 			"motionThreshold",
 			"temperatureThreshold",
 		]);
-		// Validate every option before sending any commands.
 		if (options.accelRange !== undefined) assertIMUAccelRange(options.accelRange);
 		if (options.gyroRange !== undefined) assertIMUGyroRange(options.gyroRange);
 		if (options.accelODR !== undefined) assertIMUAccelODR(options.accelODR);

@@ -50,8 +50,8 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 		GET_INC_VALUE: 0x11,
 		RESET_VALUE: 0x13,
 		RESET_INC_VALUE: 0x14,
-		SET_AB_STATUS: 0x15 /**< Set AB status, 0->AB, 1->BA. */,
-		GET_AB_STATUS: 0x16 /**< Get AB status, 0->AB, 1->BA. */,
+		SET_AB_STATUS: 0x15,
+		GET_AB_STATUS: 0x16,
 	} as const);
 	static ENCODER_AB_DIRECTION = EncoderABDirection;
 	static SAVE_TO_FLASH = SaveToFlash;

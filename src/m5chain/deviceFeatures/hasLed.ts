@@ -7,7 +7,6 @@ export type HasLedMethods = {
 	getLedColor(): Promise<LedColor>;
 	setLedColors(index: number, num: number, colors: LedColor[]): Promise<void>;
 	getLedColors(index: number, num: number): Promise<LedColor[]>;
-	/** Brightness is an integer from 0 (off) to 255 (maximum). */
 	setLedBrightness(brightness: number, saveToFlash?: boolean): Promise<void>;
 	getLedBrightness(): Promise<number>;
 };
