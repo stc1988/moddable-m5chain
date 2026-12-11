@@ -18,7 +18,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.5",
-		"@moddable/typings": "^10.1.0",
+		"@moddable/typings": "^10.5.0",
 		"typescript": "^7.0.2"
 	}
 }
