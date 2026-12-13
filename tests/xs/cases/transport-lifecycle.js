@@ -78,11 +78,14 @@ async function main() {
 		known.onEvent = async () => {
 			throw callbackError;
 		};
+		const errorReported = new Promise((resolve) => {
+			f.chain.onError = (error, context) => resolve({ error, context });
+		});
 		f.receive(packet(1, 0xe0, [10]));
-		await nextTurn();
-		assert.sameValue(f.errors[0].error, callbackError);
-		assert.sameValue(f.errors[0].context.source, "deviceEvent");
-		assert.sameValue(f.errors[0].context.device, known);
+		const failure = await errorReported;
+		assert.sameValue(failure.error, callbackError);
+		assert.sameValue(failure.context.source, "deviceEvent");
+		assert.sameValue(failure.context.device, known);
 
 		let disconnected = 0;
 		known.onDisconnected = () => {

@@ -22,6 +22,12 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      - name: Lint GitHub Actions workflows
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/repo,readonly" \
+            --workdir /repo \
+            rhysd/actionlint:1.7.12 -color
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
@@ -37,3 +43,41 @@ jobs:
       - run: npm run test:size
       - run: npm run test:web
       - run: npm run web:build
+
+  xs:
+    name: XS runtime tests
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run XS tests in the simulator image
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace" \
+            --workdir /workspace \
+            ghcr.io/stc1988/moddable-ci:10.5.0-simulator \
+            bash -ec '
+              npm ci
+              mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/tech.moddable.mcsim"
+              timeout --kill-after=5s 5m xvfb-run -a npm run test:xs
+            '
+
+  manifests:
+    name: ESP32 Host and Mod builds
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate manifests and build Hosts and Mods in the ESP32 image
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace" \
+            --workdir /workspace \
+            ghcr.io/stc1988/moddable-ci:10.5.0-esp32 \
+            bash -ec 'npm ci && npm run test:manifests'
