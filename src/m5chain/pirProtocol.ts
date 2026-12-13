@@ -1,4 +1,4 @@
-import { readPacketByte } from "m5chainDevice";
+import { assertIntegerInRange, readPacketByte } from "m5chainDevice";
 
 export const PIR_STATUS = Object.freeze({
 	NO_PERSON: 0,
@@ -61,7 +61,5 @@ export function pirReportModeFromValue(value: number): PIRReportMode {
 }
 
 export function assertPIRHoldSeconds(holdSeconds: number): void {
-	if (!Number.isInteger(holdSeconds) || holdSeconds < 0 || holdSeconds > 255) {
-		throw new RangeError("holdSeconds must be an integer between 0 and 255.");
-	}
+	assertIntegerInRange("holdSeconds", holdSeconds, 0, 255);
 }

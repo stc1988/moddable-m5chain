@@ -1,6 +1,13 @@
 import CanSample from "canSample";
 import HasLed from "hasLed";
-import { assertKnownConfigurationOptions, readPacketByte, readPacketUint16LE, withDeviceFeatures } from "m5chainDevice";
+import {
+	assertKnownConfigurationOptions,
+	readCommand,
+	readPacketUint16LE,
+	readSamplePacket,
+	withDeviceFeatures,
+	writeSetting,
+} from "m5chainDevice";
 import {
 	assertMICThreshold,
 	assertMICTriggerInterval,
@@ -97,24 +104,16 @@ class M5ChainMIC extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	}
 
 	override async readSample(): Promise<number | undefined> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWaitForResult(this.id, M5ChainMIC.CMD.GET_12ADC, bus.cmdBuffer, 0);
-		if (!(packet instanceof Uint8Array)) {
-			throw new Error(`MIC sample read failed: ${packet.__m5chain}`);
-		}
+		const packet = await readSamplePacket(this, M5ChainMIC.CMD.GET_12ADC, "MIC");
 		return readPacketUint16LE(packet, 6, "read MIC sample");
 	}
 
-	async getMic12Adc(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.GET_12ADC, bus.cmdBuffer, 0);
-		return readPacketUint16LE(packet, 6, "get 12-bit MIC ADC");
+	getMic12Adc(): Promise<number> {
+		return readCommand(this, M5ChainMIC.CMD.GET_12ADC, "get 12-bit MIC ADC", readPacketUint16LE);
 	}
 
-	async getMic8Adc(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.GET_8ADC, bus.cmdBuffer, 0);
-		return readPacketByte(packet, 6, "get 8-bit MIC ADC");
+	getMic8Adc(): Promise<number> {
+		return readCommand(this, M5ChainMIC.CMD.GET_8ADC, "get 8-bit MIC ADC");
 	}
 
 	onDispatchEvent(buffer: PacketBuffer) {
@@ -126,47 +125,32 @@ class M5ChainMIC extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		bus.cmdBuffer[0] = threshold & 0xff;
 		bus.cmdBuffer[1] = threshold >> 8;
 		bus.cmdBuffer[2] = saveToFlash ? 1 : 0;
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.SET_THRESHOLD, bus.cmdBuffer, 3);
-		if (readPacketByte(packet, 6, "set MIC threshold") !== 1) {
-			throw new Error("configure MIC threshold failed.\n");
-		}
+		await writeSetting(this, M5ChainMIC.CMD.SET_THRESHOLD, 3, "MIC threshold");
 	}
 
-	async #getThreshold(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.GET_THRESHOLD, bus.cmdBuffer, 0);
-		return readPacketUint16LE(packet, 6, "get MIC threshold");
+	#getThreshold(): Promise<number> {
+		return readCommand(this, M5ChainMIC.CMD.GET_THRESHOLD, "get MIC threshold", readPacketUint16LE);
 	}
 
 	async #setReportMode(mode: MICReportMode): Promise<void> {
 		const bus = this.bus;
 		bus.cmdBuffer[0] = micReportModeToValue(mode);
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.SET_REPORT_MODE, bus.cmdBuffer, 1);
-		if (readPacketByte(packet, 6, "set MIC report mode") !== 1) {
-			throw new Error("configure MIC report mode failed.\n");
-		}
+		await writeSetting(this, M5ChainMIC.CMD.SET_REPORT_MODE, 1, "MIC report mode");
 	}
 
 	async #getReportMode(): Promise<MICReportMode> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.GET_REPORT_MODE, bus.cmdBuffer, 0);
-		return micReportModeFromValue(readPacketByte(packet, 6, "get MIC report mode"));
+		return micReportModeFromValue(await readCommand(this, M5ChainMIC.CMD.GET_REPORT_MODE, "get MIC report mode"));
 	}
 
 	async #setTriggerInterval(triggerIntervalMs: number): Promise<void> {
 		const bus = this.bus;
 		bus.cmdBuffer[0] = triggerIntervalMs & 0xff;
 		bus.cmdBuffer[1] = triggerIntervalMs >> 8;
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.SET_TRIGGER_INTERVAL, bus.cmdBuffer, 2);
-		if (readPacketByte(packet, 6, "set MIC trigger interval") !== 1) {
-			throw new Error("configure MIC trigger interval failed.\n");
-		}
+		await writeSetting(this, M5ChainMIC.CMD.SET_TRIGGER_INTERVAL, 2, "MIC trigger interval");
 	}
 
-	async #getTriggerInterval(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainMIC.CMD.GET_TRIGGER_INTERVAL, bus.cmdBuffer, 0);
-		return readPacketUint16LE(packet, 6, "get MIC trigger interval");
+	#getTriggerInterval(): Promise<number> {
+		return readCommand(this, M5ChainMIC.CMD.GET_TRIGGER_INTERVAL, "get MIC trigger interval", readPacketUint16LE);
 	}
 }
 

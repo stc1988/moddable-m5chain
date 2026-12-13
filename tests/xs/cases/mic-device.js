@@ -47,6 +47,20 @@ function createBus() {
 
 async function main() {
 	{
+		const { bus } = createBus();
+		const device = new M5ChainMIC(bus, { id: 1, type: 10 });
+		bus.sendAndWaitForResult = async () => ({ __m5chain: "timeout", id: 1, cmd: 0x30 });
+		await assertRejects(device.readSample(), /MIC sample read failed: timeout/);
+		bus.sendAndWaitForResult = async () => ({ __m5chain: "abort", reason: "stop" });
+		await assertRejects(device.readSample(), /MIC sample read failed: abort/);
+
+		bus.sendAndWait = async () => response(0);
+		await assertRejects(device.configure({ reportMode: 1 }), /configure MIC report mode failed/);
+		bus.sendAndWait = async () => new Uint8Array(6);
+		await assertRejects(device.configure({ threshold: 100 }), /set MIC threshold response is too short/);
+		await assertRejects(device.getMic8Adc(), /get 8-bit MIC ADC response is too short/);
+	}
+	{
 		const { bus, requests } = createBus();
 		const device = new M5ChainMIC(bus, { id: 3, type: 10 });
 		await device.configure({

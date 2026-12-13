@@ -8,7 +8,9 @@ import {
 	readPacketInt8,
 	readPacketInt16LE,
 	readPacketUint16LE,
+	readSamplePacket,
 	withDeviceFeatures,
+	writeSetting,
 } from "m5chainDevice";
 import type { KeyDeviceConfiguration, KeyDeviceConfigurationSnapshot } from "types";
 
@@ -48,12 +50,10 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 	} as const);
 	override async configure(options: JoystickConfiguration = {}): Promise<void> {
 		assertKnownConfigurationOptions(options, ["key", "mappedRange"]);
+		const range = options.mappedRange;
+		assertObjectOption("options.mappedRange", range);
 		await super.configure(options);
-		if (options.mappedRange !== undefined) {
-			const range = options.mappedRange;
-			assertObjectOption("options.mappedRange", range);
-			await this.#setJoystickMappedRange(range.xMin, range.xMax, range.yMin, range.yMax);
-		}
+		if (range !== undefined) await this.#setJoystickMappedRange(range.xMin, range.xMax, range.yMin, range.yMax);
 	}
 
 	override async readConfiguration(): Promise<JoystickConfigurationSnapshot> {
@@ -64,16 +64,7 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 	}
 
 	override async readSample(): Promise<JoystickValue | undefined> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWaitForResult(
-			this.id,
-			M5ChainJoyStick.CMD.GET_ADC_XY_MAPPED_INT8_VALUE,
-			bus.cmdBuffer,
-			0,
-		);
-		if (!(packet instanceof Uint8Array)) {
-			throw new Error(`JoyStick sample read failed: ${packet.__m5chain}`);
-		}
+		const packet = await readSamplePacket(this, M5ChainJoyStick.CMD.GET_ADC_XY_MAPPED_INT8_VALUE, "JoyStick");
 		return {
 			x: readPacketInt8(packet, 6, "read joystick sample"),
 			y: readPacketInt8(packet, 7, "read joystick sample"),
@@ -107,17 +98,12 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 		};
 	}
 	async #setJoystickMappedRange(xMin: number, xMax: number, yMin: number, yMax: number): Promise<void> {
-		const bus = this.bus;
-		const cmdBuffer = bus.cmdBuffer;
+		const cmdBuffer = this.bus.cmdBuffer;
 		cmdBuffer[0] = xMin;
 		cmdBuffer[1] = xMax;
 		cmdBuffer[2] = yMin;
 		cmdBuffer[3] = yMax;
-		const packet = await bus.sendAndWait(this.id, M5ChainJoyStick.CMD.SET_ADC_XY_MAPPED_RANGE, cmdBuffer, 4);
-		const result = readPacketByte(packet, 6, "set joystick mapped range");
-		if (result !== 1) {
-			throw new Error("configure joystick mapped range failed.\n");
-		}
+		await writeSetting(this, M5ChainJoyStick.CMD.SET_ADC_XY_MAPPED_RANGE, 4, "joystick mapped range");
 	}
 	async getJoystickMappedInt16Value(): Promise<JoystickValue> {
 		const bus = this.bus;

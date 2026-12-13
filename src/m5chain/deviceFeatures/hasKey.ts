@@ -175,24 +175,20 @@ const HasKey = <TBase extends DeviceConstructor<M5ChainDevice>>(Base: TBase) =>
 		async #configureKey(options: KeyConfiguration | undefined): Promise<void> {
 			if (options === undefined) return;
 			assertObjectOption("options.key", options);
-			if (options.mode !== undefined) {
-				await this.#setKeyMode(options.mode);
-			}
-			if (options.triggerInterval !== undefined) {
-				assertObjectOption("options.key.triggerInterval", options.triggerInterval);
-				const current = await this.#getKeyTriggerInterval();
-				await this.#setKeyTriggerInterval(
-					options.triggerInterval.doubleClickMs ?? current.doubleClickMs,
-					options.triggerInterval.longPressMs ?? current.longPressMs,
-				);
-			}
-		}
+			const { mode, triggerInterval } = options;
+			assertObjectOption("options.key.triggerInterval", triggerInterval);
+			const doubleClick = triggerInterval?.doubleClickMs;
+			const longPress = triggerInterval?.longPressMs;
+			const doubleClickValue = doubleClick === undefined ? undefined : doubleClickMsToProtocolValue(doubleClick);
+			const longPressValue = longPress === undefined ? undefined : longPressMsToProtocolValue(longPress);
+			if (mode !== undefined) await this.#setKeyMode(mode);
+			if (triggerInterval === undefined) return;
 
-		async #setKeyTriggerInterval(doubleClickMs: number, longPressMs: number) {
+			const current = await this.#getKeyTriggerInterval();
 			const bus = this.bus;
 			const cmdBuffer = bus.cmdBuffer;
-			cmdBuffer[0] = doubleClickMsToProtocolValue(doubleClickMs);
-			cmdBuffer[1] = longPressMsToProtocolValue(longPressMs);
+			cmdBuffer[0] = doubleClickValue ?? doubleClickMsToProtocolValue(current.doubleClickMs);
+			cmdBuffer[1] = longPressValue ?? longPressMsToProtocolValue(current.longPressMs);
 			const packet = await bus.sendAndWait(this.id, this.#commands.KEY.SET_TRIGGER_TIMEOUT, cmdBuffer, 2);
 			const result = readPacketByte(packet, 6, "set key trigger interval");
 			if (result !== 1) {

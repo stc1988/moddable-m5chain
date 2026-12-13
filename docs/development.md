@@ -121,12 +121,13 @@ Run `npm run lint:contracts` to check them without rewriting files.
 `WritableStream<Uint8Array>`. Without an injected transport, `serialTransport.ts` adapts ECMA-419 Serial callbacks to
 that stream pair. The writable stream provides UART FIFO backpressure.
 
-Keep frame buffering, validation, request matching, and device-event dispatch in `M5Chain`. A readable transport may
+`M5Chain` owns frame buffering, request matching, and device-event dispatch. Its Host-only helper
+`m5chainPacket` encodes frames, checks lengths and framing, and computes the checksum. A readable transport may
 split a frame across arbitrary chunks or combine multiple frames in one chunk. Each chunk must be a `Uint8Array`;
 `M5Chain` reconstructs frames from the byte stream. `M5Chain.close()` invokes the optional transport close hook,
 cancels or aborts the streams, and releases their locks.
 
-Packets use an `AA 55` header, a two-byte little-endian length, `id`, `cmd`, payload data, CRC8, and a `55 AA` footer.
+Packets use an `AA 55` header, a two-byte little-endian length, `id`, `cmd`, payload data, an 8-bit additive checksum, and a `55 AA` footer.
 A pending request is completed only by a response matching both its device ID and command, plus any request-specific
 matcher. UART requests are serialized; queued request payloads are copied before later writes can reuse the shared
 command buffer. An uncontended request starts immediately; overlapping requests wait in the queue. The UART adapter

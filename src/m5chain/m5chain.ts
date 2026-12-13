@@ -2,6 +2,14 @@ import { type ConnectionConfig, resolveConnectionConfig } from "connectionConfig
 import createM5ChainDevice from "createM5ChainDevice";
 import { normalizeDeviceClasses } from "deviceRegistry";
 import { readPacketByte, readPacketUint16LE } from "m5chainDevice";
+import {
+	assertPayloadSize,
+	encodePacket,
+	MAX_PAYLOAD_SIZE,
+	PACKET_OVERHEAD,
+	packetChecksum,
+	packetSizeAt,
+} from "m5chainPacket";
 import createSerialTransport from "serialTransport";
 import config from "mc/config";
 import Modules from "modules";
@@ -63,8 +71,6 @@ type QueuedRequest = {
 	resolve: (result: WaitForPacketResult) => void;
 	reject: (reason?: unknown) => void;
 };
-
-const MAX_PACKET_SIZE = 256;
 
 function loadConnectionConfig(): ConnectionConfig {
 	const modConfig = Modules.has("mod/config") ? Modules.importNow("mod/config") : undefined;
@@ -131,7 +137,7 @@ export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 			throw new TypeError("options must be an object.");
 		}
 		this.#deviceClasses = normalizeDeviceClasses(options.deviceClasses) as TClasses;
-		this.maxPayloadSize = MAX_PACKET_SIZE - 9;
+		this.maxPayloadSize = MAX_PAYLOAD_SIZE;
 		this.debug = !!options?.debug;
 		this.pollingInterval = options.pollingInterval ?? 30;
 		this.connectionCheckInterval = options.connectionCheckInterval ?? 1000;
@@ -201,88 +207,68 @@ export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 		this.#rxBuffer.set(chunk, this.#rxLength);
 		this.#rxLength += chunk.length;
 
-		while (this.#rxLength >= 9) {
-			if (
-				readPacketByte(this.#rxBuffer, 0, "packet header") !== 0xaa ||
-				readPacketByte(this.#rxBuffer, 1, "packet header") !== 0x55
-			) {
-				let index = 1;
-				for (; index + 1 < this.#rxLength; index++) {
-					if (
-						readPacketByte(this.#rxBuffer, index, "packet header search") === 0xaa &&
-						readPacketByte(this.#rxBuffer, index + 1, "packet header search") === 0x55
-					) {
-						break;
-					}
-				}
-				this.#rxBuffer.copyWithin(0, index, this.#rxLength);
-				this.#rxLength -= index;
-				if (this.#rxLength < 9) break;
-			}
-
-			const length = readPacketUint16LE(this.#rxBuffer, 2, "packet length");
-			const packetSize = 4 + length + 2;
-			if (packetSize < 9 || packetSize > 300) {
-				this.#rxBuffer.copyWithin(0, 1, this.#rxLength);
-				this.#rxLength -= 1;
+		let offset = 0;
+		while (this.#rxLength - offset >= PACKET_OVERHEAD) {
+			const size = packetSizeAt(this.#rxBuffer, offset, this.#rxLength);
+			if (size === 0) break;
+			if (size < 0) {
+				offset++;
 				continue;
 			}
-			if (this.#rxLength < packetSize) break;
+			const frame = this.#rxBuffer.slice(offset, offset + size);
+			offset += size;
+			this.#handlePacket(frame);
+		}
 
-			if (
-				readPacketByte(this.#rxBuffer, packetSize - 2, "packet footer") !== 0x55 ||
-				readPacketByte(this.#rxBuffer, packetSize - 1, "packet footer") !== 0xaa
-			) {
-				this.#rxBuffer.copyWithin(0, 1, this.#rxLength);
-				this.#rxLength -= 1;
-				continue;
+		// Keep the incomplete suffix for the next chunk, moving it at most once.
+		if (offset > 0) {
+			if (offset < this.#rxLength) this.#rxBuffer.copyWithin(0, offset, this.#rxLength);
+			this.#rxLength -= offset;
+		}
+	}
+
+	#handlePacket(frame: Uint8Array) {
+		const packetSize = frame.length;
+		if (this.debug) {
+			this.#log("RX Packet =>");
+			this.#dumpPacket(frame, packetSize);
+		}
+
+		const crc8 = packetChecksum(frame);
+		if (crc8 !== readPacketByte(frame, packetSize - 3, "packet CRC")) {
+			this.#log("crc8 error");
+			return;
+		}
+
+		const packetId = readPacketByte(frame, 4, "packet id");
+		const packetCmd = readPacketByte(frame, 5, "packet command");
+		const shouldResolve =
+			!!this.#receiveResolve &&
+			packetId === this.#sendId &&
+			packetCmd === this.#sendCmd &&
+			(!this.#receiveMatch || this.#receiveMatch(frame, packetSize));
+
+		if (shouldResolve) {
+			this.#completeRequest(frame);
+			return;
+		}
+
+		if (packetCmd === 0xe0) {
+			const device = this.#deviceList.find((candidate) => candidate.id === packetId);
+			if (device) {
+				this.#invokeUserCallback(() => device.onDispatchEvent?.(frame), {
+					source: "deviceEvent",
+					device,
+				});
+			} else {
+				this.#log(`Unknown device ID: ${packetId}`);
 			}
-
-			const frame = this.#rxBuffer.slice(0, packetSize);
-			this.#rxBuffer.copyWithin(0, packetSize, this.#rxLength);
-			this.#rxLength -= packetSize;
-
-			if (this.debug) {
-				this.#log("RX Packet =>");
-				this.#dumpPacket(frame, packetSize);
-			}
-
-			const crc8 = this.#calculateCRC(frame, packetSize);
-			if (crc8 !== readPacketByte(frame, packetSize - 3, "packet CRC")) {
-				this.#log("crc8 error");
-				continue;
-			}
-
-			const packetId = readPacketByte(frame, 4, "packet id");
-			const packetCmd = readPacketByte(frame, 5, "packet command");
-			const shouldResolve =
-				!!this.#receiveResolve &&
-				packetId === this.#sendId &&
-				packetCmd === this.#sendCmd &&
-				(!this.#receiveMatch || this.#receiveMatch(frame, packetSize));
-
-			if (shouldResolve) {
-				this.#completeRequest(frame);
-				continue;
-			}
-
-			if (packetCmd === 0xe0) {
-				const device = this.#deviceList.find((candidate) => candidate.id === packetId);
-				if (device) {
-					this.#invokeUserCallback(() => device.onDispatchEvent?.(frame), {
-						source: "deviceEvent",
-						device,
-					});
-				} else {
-					this.#log(`Unknown device ID: ${packetId}`);
-				}
-			} else if (packetCmd === M5Chain.CMD.ENUM_PLEASE) {
-				this.#scheduleEnum();
-			} else if (this.debug) {
-				this.#log(
-					`Late or unmatched response: id=${packetId}, cmd=0x${packetCmd.toString(16).toUpperCase().padStart(2, "0")}`,
-				);
-			}
+		} else if (packetCmd === M5Chain.CMD.ENUM_PLEASE) {
+			this.#scheduleEnum();
+		} else if (this.debug) {
+			this.#log(
+				`Late or unmatched response: id=${packetId}, cmd=0x${packetCmd.toString(16).toUpperCase().padStart(2, "0")}`,
+			);
 		}
 	}
 	#log(message: string, level = "INFO") {
@@ -328,14 +314,6 @@ export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 		trace(`[m5chain] ${line}\n`);
 	}
 
-	#calculateCRC(buffer: Uint8Array, size: number) {
-		let crc8 = 0;
-		for (const byte of buffer.subarray(4, size - 3)) {
-			crc8 = (crc8 + byte) & 0xff;
-		}
-		return crc8;
-	}
-
 	sendPacket(id: number, cmd: number, data: Uint8Array, size: number) {
 		const packet = this.#createPacket(id, cmd, data, size);
 		void this.#writer.write(packet).catch((error: unknown) => {
@@ -350,33 +328,11 @@ export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 		if (this.#transportError !== undefined) {
 			throw new Error("M5Chain transport is unavailable.");
 		}
-		if (!Number.isInteger(size) || size < 0 || size > this.maxPayloadSize) {
-			throw new RangeError(`packet data size must be between 0 and ${this.maxPayloadSize} bytes.`);
-		}
-		if (data.length < size) {
-			throw new RangeError(`packet data contains ${data.length} bytes, but ${size} bytes were requested.`);
-		}
-
-		const cmdSize = size + 3;
-		const sendBufferSize = size + 9;
-
-		const sendBuffer = new Uint8Array(sendBufferSize);
-		sendBuffer[0] = 0xaa;
-		sendBuffer[1] = 0x55;
-		sendBuffer[2] = cmdSize & 0xff;
-		sendBuffer[3] = (cmdSize >> 8) & 0xff;
-		sendBuffer[4] = id;
-		sendBuffer[5] = cmd;
-
-		sendBuffer.set(data.subarray(0, size), 6);
-		const crc8 = this.#calculateCRC(sendBuffer, sendBufferSize);
-		sendBuffer[sendBufferSize - 3] = crc8;
-		sendBuffer[sendBufferSize - 2] = 0x55;
-		sendBuffer[sendBufferSize - 1] = 0xaa;
-
+		assertPayloadSize(data, size);
+		const sendBuffer = encodePacket(id, cmd, data, size);
 		if (this.debug) {
 			this.#log("TX Packet =>");
-			this.#dumpPacket(sendBuffer, sendBufferSize);
+			this.#dumpPacket(sendBuffer, sendBuffer.length);
 		}
 
 		return sendBuffer;
@@ -553,16 +509,8 @@ export default class M5Chain<TClasses extends readonly M5ChainDeviceClass[]> {
 		match: PacketMatch | null,
 		rejectFailures: boolean,
 	): Promise<WaitForPacketResult> {
-		if (!Number.isInteger(size) || size < 0 || size > this.maxPayloadSize) {
-			return Promise.reject(new RangeError(`packet data size must be between 0 and ${this.maxPayloadSize} bytes.`));
-		}
-		if (data.length < size) {
-			return Promise.reject(
-				new RangeError(`packet data contains ${data.length} bytes, but ${size} bytes were requested.`),
-			);
-		}
-
 		return new Promise((resolve, reject) => {
+			assertPayloadSize(data, size);
 			if (!this.#receiveResolve) {
 				this.#startRequest(id, cmd, data, size, timeoutMs, match, rejectFailures, resolve, reject);
 				return;

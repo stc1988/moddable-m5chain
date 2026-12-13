@@ -1,7 +1,14 @@
 import CanSample from "canSample";
 import HasKey from "hasKey";
 import HasLed from "hasLed";
-import { assertKnownConfigurationOptions, readPacketByte, readPacketInt16LE, withDeviceFeatures } from "m5chainDevice";
+import {
+	assertKnownConfigurationOptions,
+	readCommand,
+	readPacketInt16LE,
+	readSamplePacket,
+	withDeviceFeatures,
+	writeSetting,
+} from "m5chainDevice";
 import type { KeyDeviceConfiguration, KeyDeviceConfigurationSnapshot } from "types";
 
 export { KEY_EVENT, KEY_MODE, KEY_STATUS, type KeyEvent, type KeyMode, type KeyStatus } from "hasKey";
@@ -58,11 +65,18 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 	#lastValue: number | undefined;
 	override async configure(options: EncoderConfiguration = {}): Promise<void> {
 		assertKnownConfigurationOptions(options, ["key", "abDirection", "saveToFlash"]);
-		await super.configure(options);
-		if (options.abDirection !== undefined) {
-			await this.#setEncoderABDirect(options.abDirection, options.saveToFlash ?? SaveToFlash.DISABLE);
-		} else if (options.saveToFlash !== undefined) {
+		const { abDirection, saveToFlash } = options;
+		if (abDirection === undefined && saveToFlash !== undefined) {
 			throw new RangeError("options.saveToFlash requires options.abDirection.");
+		}
+		const direction = abDirection === undefined ? undefined : encoderABDirectionToValue(abDirection);
+		const save = saveToFlashToValue(saveToFlash ?? SaveToFlash.DISABLE);
+		await super.configure(options);
+		if (direction !== undefined) {
+			const data = this.bus.cmdBuffer;
+			data[0] = direction;
+			data[1] = save;
+			await writeSetting(this, M5ChainEncoder.CMD.SET_AB_STATUS, 2, "encoder AB direction");
 		}
 	}
 
@@ -74,11 +88,7 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 	}
 
 	override async readSample(): Promise<number | undefined> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWaitForResult(this.id, M5ChainEncoder.CMD.GET_VALUE, bus.cmdBuffer, 0);
-		if (!(packet instanceof Uint8Array)) {
-			throw new Error(`Encoder sample read failed: ${packet.__m5chain}`);
-		}
+		const packet = await readSamplePacket(this, M5ChainEncoder.CMD.GET_VALUE, "Encoder");
 		const current = readPacketInt16LE(packet, 6, "read encoder sample");
 
 		if (this.#lastValue === undefined) {
@@ -92,51 +102,30 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 		return delta;
 	}
 
-	async getEncoderValue(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.GET_VALUE, bus.cmdBuffer, 0);
-		return readPacketInt16LE(packet, 6, "get encoder value");
+	getEncoderValue(): Promise<number> {
+		return readCommand(this, M5ChainEncoder.CMD.GET_VALUE, "get encoder value", readPacketInt16LE);
 	}
 
-	async getEncoderIncValue(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.GET_INC_VALUE, bus.cmdBuffer, 0);
-		return readPacketInt16LE(packet, 6, "get encoder increment value");
+	getEncoderIncValue(): Promise<number> {
+		return readCommand(this, M5ChainEncoder.CMD.GET_INC_VALUE, "get encoder increment value", readPacketInt16LE);
 	}
 
 	async resetEncoderValue(): Promise<void> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.RESET_VALUE, bus.cmdBuffer, 0);
-		const result = readPacketByte(packet, 6, "reset encoder value");
+		const result = await readCommand(this, M5ChainEncoder.CMD.RESET_VALUE, "reset encoder value");
 		if (result !== 1) {
 			throw new Error("resetEncoderValue failed.\n");
 		}
 	}
 
 	async resetEncoderIncValue(): Promise<void> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.RESET_INC_VALUE, bus.cmdBuffer, 0);
-		const result = readPacketByte(packet, 6, "reset encoder increment value");
+		const result = await readCommand(this, M5ChainEncoder.CMD.RESET_INC_VALUE, "reset encoder increment value");
 		if (result !== 1) {
 			throw new Error("resetEncoderIncValue failed.\n");
 		}
 	}
-	async #setEncoderABDirect(direct: EncoderABDirection, saveToFlash: SaveToFlash = 0): Promise<void> {
-		const bus = this.bus;
-		const cmdBuffer = bus.cmdBuffer;
-		cmdBuffer[0] = encoderABDirectionToValue(direct);
-		cmdBuffer[1] = saveToFlashToValue(saveToFlash);
-		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.SET_AB_STATUS, cmdBuffer, 2);
-		const result = readPacketByte(packet, 6, "set encoder AB direction");
-		if (result !== 1) {
-			throw new Error("configure encoder AB direction failed.\n");
-		}
-	}
 
 	async #getEncoderABDirect(): Promise<EncoderABDirection> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainEncoder.CMD.GET_AB_STATUS, bus.cmdBuffer, 0);
-		const direction = readPacketByte(packet, 6, "get encoder AB direction");
+		const direction = await readCommand(this, M5ChainEncoder.CMD.GET_AB_STATUS, "get encoder AB direction");
 		switch (direction) {
 			case 0:
 				return EncoderABDirection.CLOCKWISE_INCREASE;

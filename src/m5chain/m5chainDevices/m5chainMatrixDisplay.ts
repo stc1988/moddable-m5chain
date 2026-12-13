@@ -88,12 +88,10 @@ abstract class M5ChainMatrixDisplay extends M5ChainDevice {
 		await super.configure(options);
 		const saveToFlash = options.saveToFlash ?? false;
 		assertBoolean("options.saveToFlash", saveToFlash);
-		if (options.rotation !== undefined) {
-			await this.setRotation(options.rotation, saveToFlash);
-		}
-		if (options.brightness !== undefined) {
-			await this.setBrightness(options.brightness, saveToFlash);
-		}
+		const { rotation, brightness } = options;
+		if (brightness !== undefined) assertIntegerInRange("brightness", brightness, 0, 255);
+		if (rotation !== undefined) await this.setRotation(rotation, saveToFlash);
+		if (brightness !== undefined) await this.setBrightness(brightness, saveToFlash);
 	}
 
 	override async readConfiguration(): Promise<MatrixDisplayConfigurationSnapshot> {
