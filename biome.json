@@ -19,6 +19,12 @@
 			"preset": "recommended"
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["src/m5chain/*Protocol.ts"],
+			"plugins": ["./lint/freeze-protocol-tables.grit"]
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "double"

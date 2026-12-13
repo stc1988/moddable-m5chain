@@ -23,13 +23,15 @@ test("generates Mono configuration and eight row bytes", () => {
 });
 
 test("generates 64 RGB colors in row-major order", () => {
-	const pixels = frame();
-	pixels[0] = { r: 1, g: 2, b: 3 };
-	pixels[63] = { r: 253, g: 254, b: 255 };
+	const pixels = Array.from({ length: 64 }, (_, i) => ({ r: i, g: 64 + i, b: 128 + i }));
 	const code = generateCode("rgb", pixels, 270, 255);
 	assert.match(code, /M5ChainRGB/);
-	assert.ok(code.indexOf("{ r: 1, g: 2, b: 3 }") < code.indexOf("{ r: 253, g: 254, b: 255 }"));
-	assert.equal((code.match(/\{ r: /g) ?? []).length, 64);
+	const colors = Array.from(code.matchAll(/\{ r: (\d+), g: (\d+), b: (\d+) \}/g), ([, r, g, b]) => ({
+		r: Number(r),
+		g: Number(g),
+		b: Number(b),
+	}));
+	assert.deepEqual(colors, pixels);
 	assert.match(code, /rgb\.writeFrame\(frame\)/);
 });
 

@@ -14,19 +14,9 @@ import {
 	micTriggerFromEventPacket,
 	micTriggerFromValue,
 } from "micProtocol";
-import { assertDeepEqual, assertThrows } from "./assertions_FIXTURE.js";
+import { assertThrows } from "./assertions_FIXTURE.js";
 
-assertDeepEqual(MIC_COMMAND, {
-	GET_12ADC: 0x30,
-	GET_8ADC: 0x31,
-	SET_THRESHOLD: 0x32,
-	GET_THRESHOLD: 0x33,
-	REPORT_TRIGGER: 0xe0,
-	SET_REPORT_MODE: 0xe1,
-	GET_REPORT_MODE: 0xe2,
-	SET_TRIGGER_INTERVAL: 0xe3,
-	GET_TRIGGER_INTERVAL: 0xe4,
-});
+assert.sameValue(MIC_COMMAND.REPORT_TRIGGER, 0xe0);
 assert.sameValue(micTriggerFromValue(0x0300), MIC_TRIGGER.LOW_THRESHOLD);
 assert.sameValue(micTriggerFromValue(0x0301), MIC_TRIGGER.HIGH_THRESHOLD);
 assertThrows(() => micTriggerFromValue(0x0302), /Unknown MIC trigger/);

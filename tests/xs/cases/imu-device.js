@@ -2,7 +2,6 @@
 description: validates Chain IMU sampling, configuration, warning callbacks, and failure handling on XS
 flags: [module, async]
 ---*/
-import { M5CHAIN_DEVICE_CLASSES } from "m5chainDevices";
 import M5ChainIMU, { IMU_ACCEL_ODR, IMU_ACCEL_RANGE, IMU_GYRO_ODR, IMU_GYRO_RANGE, IMU_REPORT_MODE } from "m5chainIMU";
 import { assertDeepEqual, assertRejects, assertThrows } from "./assertions_FIXTURE.js";
 
@@ -40,9 +39,7 @@ async function main() {
 	const device = new M5ChainIMU(bus, { id: 3, type: 16 });
 	assert.sameValue(device.kind, "imu");
 	assert.sameValue(device.type, 16);
-	assert(M5CHAIN_DEVICE_CLASSES.includes(M5ChainIMU));
 	assert(Object.isFrozen(M5ChainIMU.CMD));
-	assert.sameValue(typeof device.setLedColor, "function");
 	assertDeepEqual(await device.getAccelData(), { x: -32768, y: 32767, z: -1 });
 	assertDeepEqual(await device.getGyroData(), { x: -1, y: 0, z: 1000 });
 	assertDeepEqual(await device.getAccelRawData(), { x: 0, y: -32768, z: 32767 });
@@ -50,7 +47,7 @@ async function main() {
 	assert.sameValue(await device.getTemperature(), 655.35);
 	requests.length = 0;
 	const sample = await device.readSample();
-	assertDeepEqual(sample, {
+	const expectedSample = {
 		accelX: -32768,
 		accelY: 32767,
 		accelZ: -1,
@@ -58,7 +55,8 @@ async function main() {
 		gyroY: 0,
 		gyroZ: 1000,
 		temperature: 655.35,
-	});
+	};
+	assertDeepEqual(sample, expectedSample);
 	assertDeepEqual(
 		requests.map(({ cmd }) => cmd),
 		[0x30, 0x31, 0x34],
@@ -73,8 +71,9 @@ async function main() {
 	device.dispatchOnSample(sample);
 	assert.sameValue(count, 2);
 	const cached = device.sample();
+	assertDeepEqual(cached, expectedSample);
 	cached.gyroX = 0;
-	assertDeepEqual(device.sample(), sample);
+	assertDeepEqual(device.sample(), expectedSample);
 	device.onSample = null;
 	assert.sameValue(device.hasOnSample(), false);
 	requests.length = 0;
@@ -145,7 +144,7 @@ async function main() {
 		() => device.configure({ reportMode: 0 }),
 	])
 		await assertRejects(read(), /payload length/);
-	assertDeepEqual(device.sample(), sample);
+	assertDeepEqual(device.sample(), expectedSample);
 	bus.sendAndWait = async () => response(0);
 	await assertRejects(device.configure({ reportMode: 0 }), /operation failed/);
 	bus.sendAndWait = async () => response(5);

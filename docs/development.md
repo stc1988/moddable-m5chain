@@ -42,6 +42,11 @@ SDK jobs use the
 and `test:manifests` with the ESP32 toolchain. The latter resolves public manifests and builds Hosts and Mods for
 `esp32/m5atom_matrix`. These jobs pull the published simulator and ESP32 images from GHCR.
 
+Run `npm run lint` to check exported protocol constants. In `src/m5chain/*Protocol.ts`, wrap uppercase
+constant tables in `Object.freeze(...)`, including objects declared with `as const`. The
+[Biome plugin](../lint/freeze-protocol-tables.grit) allows numeric, string, and boolean literals directly.
+Keep runtime checks for objects created dynamically, such as normalized device registries.
+
 For library implementation, type, or manifest changes, run the SDK-dependent checks with your installed Moddable SDK
 and ESP32 toolchain:
 
@@ -50,8 +55,9 @@ npm run test:xs
 npm run test:manifests
 ```
 
-`test:contracts` checks shared declarations and public manifest entry points. `test:xs` runs the library tests through
-`xsdb`. `test:manifests` requires the Moddable SDK and ESP32 toolchain; it checks resolved Host/Mod module mappings,
+`npm run lint` and `npm test` both run `lint:contracts`. It checks public manifest entry points, declaration-only
+files in `typings/`, device mappings, and generated files. `test:contracts` exercises the manifest validator and
+its handling of freezing warnings. `test:xs` runs the library tests through `xsdb`. `test:manifests` requires the Moddable SDK and ESP32 toolchain; it checks resolved Host/Mod module mappings,
 selective device inclusion, and preload entries, builds Hosts and Mods, and rejects M5Chain freezing warnings.
 Resolved manifests and build logs are written to `build/validation/`.
 For ESP32 targets, the same successful builds also produce `build/validation/size-report.json` and
@@ -94,9 +100,20 @@ The stable public entry points are `manifests/host.json`, `manifests/mod-base.js
 files under `manifests/devices/`. They include internal manifests under `src/m5chain/`, which may move as the
 implementation evolves.
 
-The Host owns the core runtime. `src/m5chain/manifest_host.json` maps `m5chain`, `m5chainDevice`, and `types` to the
-implementation sources. Mods compile against the Host-owned runtime through declaration-only mappings in
-`src/m5chain/manifest_mod_base.json` and `src/m5chain/typings/`.
+The Host owns the core runtime. `src/m5chain/manifest_host.json` maps `m5chain` and `m5chainDevice` to their
+implementations. Mods compile against declarations for those modules through `manifest_mod_base.json`.
+Both include `manifest_chain_base.json`, which maps `types` to the shared `src/m5chain/typings/types.d.ts`.
+
+## Built-in device registration
+
+Edit `deviceModules` in [manifest-contracts.mjs](../scripts/lib/manifest-contracts.mjs) to register a device.
+The key matches the public manifest filename without the extension. List the device module first, followed by
+its dependencies. Entry order determines the order of `M5CHAIN_DEVICE_CLASSES`. Keep each device's selective
+manifest and public entry point in sync with its entry.
+
+Run `npm run generate:devices` and commit the generated `src/m5chain/m5chainDevices.ts` and
+`src/m5chain/manifest_devices_all.json` with the change. Applications can use the checked-in files directly.
+Run `npm run lint:contracts` to check them without rewriting files.
 
 ## Bus and transport architecture
 

@@ -3,7 +3,6 @@ description: validates Chain ENV sampling, configuration, calibration, and warni
 flags: [module, async]
 ---*/
 
-import { M5CHAIN_DEVICE_CLASSES } from "m5chainDevices";
 import M5ChainENV, { ENV_RATE, ENV_REPORT_MODE, ENV_TEMPERATURE_SOURCE } from "m5chainENV";
 import { assertDeepEqual, assertRejects, assertThrows } from "./assertions_FIXTURE.js";
 
@@ -44,18 +43,17 @@ async function main() {
 	const device = new M5ChainENV(bus, { id: 3, type: 15 });
 	assert.sameValue(device.kind, "env");
 	assert.sameValue(device.type, 15);
-	assert(M5CHAIN_DEVICE_CLASSES.includes(M5ChainENV));
-	assert.sameValue(typeof device.setLedColor, "function");
 	assertDeepEqual(await device.getAHT20Data(), { temperature: -12.34, humidity: 65 });
 	assertDeepEqual(await device.getSPA06Data(), { temperature: 23.45, pressure: 1013.3, altitude: -123.45 });
 	const sample = await device.readSample();
-	assertDeepEqual(sample, {
+	const expectedSample = {
 		temperature: -12.34,
 		humidity: 65,
 		pressureTemperature: 23.45,
 		pressure: 1013.3,
 		altitude: -123.45,
-	});
+	};
+	assertDeepEqual(sample, expectedSample);
 	assert.sameValue(device.sample(), undefined);
 	let count = 0;
 	device.onSample = (value) => {
@@ -66,8 +64,9 @@ async function main() {
 	device.dispatchOnSample(sample);
 	assert.sameValue(count, 2);
 	const cached = device.sample();
+	assertDeepEqual(cached, expectedSample);
 	cached.humidity = 0;
-	assertDeepEqual(device.sample(), sample);
+	assertDeepEqual(device.sample(), expectedSample);
 	requests.length = 0;
 	await device.configure({
 		temperatureRate: ENV_RATE.HZ_4,

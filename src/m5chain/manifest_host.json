@@ -13,8 +13,7 @@
 		"deviceRegistry": "./deviceRegistry",
 		"m5chainDevice": "./m5chainDevices/m5chainDevice",
 		"m5chainUnknownDevice": "./m5chainDevices/m5chainUnknownDevice",
-		"serialTransport": "./serialTransport",
-		"types": "./types"
+		"serialTransport": "./serialTransport"
 	},
 	"preload": [
 		"m5chain",

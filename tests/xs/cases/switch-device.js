@@ -17,6 +17,7 @@ function response(...data) {
 function createBus() {
 	const requests = [];
 	const bus = {
+		status: 1,
 		cmdBuffer: new Uint8Array(64),
 		maxPayloadSize: 64,
 		_notifyPollingStateChanged() {},
@@ -33,7 +34,7 @@ function createBus() {
 				case 0x35:
 					return response(0x7f, 0x0f, 0x50, 0x00);
 				case 0x36:
-					return response(SWITCH_STATUS.OPEN);
+					return response(bus.status);
 				case 0xe2:
 					return response(SWITCH_REPORT_MODE.ENABLED);
 				default:
@@ -84,6 +85,8 @@ async function main() {
 		assert.sameValue(await device.getSwitch8Adc(), 0xab);
 		assert.sameValue(await device.getSwitchStatus(), SWITCH_STATUS.OPEN);
 		assert.sameValue(await device.isOpen(), true);
+		bus.status = 0;
+		assert.sameValue(await device.isOpen(), false);
 		let reported;
 		device.onSwitchChanged = (status) => {
 			reported = status;

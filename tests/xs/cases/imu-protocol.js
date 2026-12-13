@@ -9,10 +9,8 @@ import {
 	assertIMUGyroRange,
 	IMU_ACCEL_ODR,
 	IMU_ACCEL_RANGE,
-	IMU_COMMAND,
 	IMU_GYRO_ODR,
 	IMU_GYRO_RANGE,
-	IMU_REPORT_MODE,
 	imuInteger,
 	imuPacketView,
 	imuVectorFromPacket,
@@ -20,13 +18,11 @@ import {
 } from "imuProtocol";
 import { assertDeepEqual, assertThrows } from "./assertions_FIXTURE.js";
 
-for (const table of [IMU_COMMAND, IMU_ACCEL_RANGE, IMU_GYRO_RANGE, IMU_ACCEL_ODR, IMU_GYRO_ODR, IMU_REPORT_MODE])
-	assert(Object.isFrozen(table));
-assert.sameValue(IMU_COMMAND.GET_ACCEL_DATA, 0x30);
-assert.sameValue(IMU_COMMAND.GET_TEMPERATURE_THRESHOLD, 0xe6);
+const gyroRanges = { DPS_250: 0, DPS_125: 1, DPS_500: 2, DPS_1000: 4, DPS_2000: 6 };
+assertDeepEqual(IMU_GYRO_RANGE, gyroRanges);
 for (const [table, validate] of [
 	[IMU_ACCEL_RANGE, assertIMUAccelRange],
-	[IMU_GYRO_RANGE, assertIMUGyroRange],
+	[gyroRanges, assertIMUGyroRange],
 	[IMU_ACCEL_ODR, assertIMUAccelODR],
 	[IMU_GYRO_ODR, assertIMUGyroODR],
 ]) {

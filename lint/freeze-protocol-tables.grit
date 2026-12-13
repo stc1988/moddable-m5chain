@@ -1,0 +1,8 @@
+or {
+    `export const $name = $value`,
+    `export const $name: $type = $value`
+} where {
+    $name <: r"^[A-Z][A-Z0-9_]*$",
+    not $value <: or { number(), string(), `true`, `false`, `Object.freeze($table)` },
+    register_diagnostic(span = $name, message = "Wrap exported protocol tables in Object.freeze().")
+}

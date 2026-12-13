@@ -1,7 +1,8 @@
 import CanSample from "canSample";
 import HasKey from "hasKey";
-import HasLed from "hasLed";
+import HasLed, { type HasLedMethods } from "hasLed";
 import { withDeviceFeatures } from "m5chainDevice";
+import type { M5ChainDevice } from "m5chainDevices";
 import type {
 	M5ChainDeviceClass,
 	M5ChainRuntimeDevice,
@@ -13,6 +14,9 @@ import type {
 
 type Equal<TLeft, TRight> = (<T>() => T extends TLeft ? 1 : 2) extends <T>() => T extends TRight ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;
+
+type LedDevice = Exclude<M5ChainDevice, { kind: "unknown" | "mono" | "rgb" }>;
+type _LedMethodsMatch = Expect<LedDevice extends HasLedMethods ? true : false>;
 
 type HostChainModule = typeof import("../src/m5chain/m5chain");
 type ModChainModule = typeof import("../src/m5chain/typings/m5chain");
