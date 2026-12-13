@@ -1,0 +1,80 @@
+name: Shared source checks
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        description: Run every source check regardless of changed paths
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    name: Sources and types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - name: Select checks from changed paths
+        id: plan
+        env:
+          FULL_VALIDATION: ${{ inputs.full }}
+        run: node scripts/ci-validation.mjs plan
+      - name: Lint GitHub Actions workflows
+        id: workflows
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/repo,readonly" \
+            --workdir /repo \
+            rhysd/actionlint:1.7.12 -color
+      - name: Install library dependencies
+        id: dependencies
+        run: npm ci
+      - name: Install web dependencies
+        id: web-dependencies
+        run: npm ci --prefix web
+      - name: Test validation selection and reporting
+        id: policy
+        run: npm run test:ci
+      - name: Lint sources
+        id: lint
+        run: npm run lint
+      - name: Check Host and Mod types
+        id: types
+        if: steps.plan.outputs.library == 'true'
+        run: npm run typecheck
+      - name: Test library contracts
+        id: contracts
+        if: steps.plan.outputs.library == 'true'
+        run: npm run test:contracts
+      - name: Test size measurement scripts
+        id: size
+        if: steps.plan.outputs.library == 'true'
+        run: npm run test:size
+      - name: Test web tools
+        id: web-tests
+        if: steps.plan.outputs.web == 'true'
+        run: npm run test:web
+      - name: Build web tools
+        id: web-build
+        if: steps.plan.outputs.web == 'true'
+        run: npm run web:build
+      - name: Report checks and skip reasons
+        if: always()
+        env:
+          VALIDATION_PLAN: ${{ steps.plan.outputs.plan }}
+          VALIDATION_STEPS: ${{ toJSON(steps) }}
+        run: node scripts/ci-validation.mjs report
