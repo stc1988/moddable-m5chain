@@ -73,7 +73,7 @@ jobs:
             echo ''
             echo '| Check | Result |'
             echo '| --- | --- |'
-            printf '| Source checks | %s |\n' "$SOURCE_RESULT"
+            printf '| Source validation | %s |\n' "$SOURCE_RESULT"
             printf '| XS runtime tests | %s |\n' "$XS_RESULT"
             printf '| ESP32 Host and Mod builds | %s |\n' "$MANIFEST_RESULT"
           } >> "$GITHUB_STEP_SUMMARY"
