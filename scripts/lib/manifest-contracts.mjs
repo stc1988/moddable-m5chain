@@ -12,22 +12,23 @@ export const coreModules = [
 	"serialTransport",
 ];
 export const modCoreModules = ["m5chain", "m5chainDevice", "types"];
+// Registration order is public. Each device module comes first, followed by its dependencies.
 export const deviceModules = {
+	encoder: ["m5chainEncoder", "hasLed", "hasKey", "canSample"],
 	angle: ["m5chainAngle", "hasLed", "canSample"],
+	key: ["m5chainKey", "hasLed", "hasKey"],
+	joystick: ["m5chainJoyStick", "hasLed", "hasKey", "canSample"],
+	tof: ["m5chainToF", "hasLed", "canSample"],
+	mic: ["m5chainMIC", "micProtocol", "hasLed", "canSample"],
+	pir: ["m5chainPIR", "pirProtocol", "hasLed", "canSample"],
 	buzzer: ["m5chainBuzzer", "buzzerProtocol", "hasLed"],
 	chainbus: ["m5chainChainBus", "chainBusProtocol", "hasLed"],
-	dlight: ["m5chainDLight", "dlightProtocol", "hasLed", "canSample"],
-	encoder: ["m5chainEncoder", "hasLed", "hasKey", "canSample"],
-	env: ["m5chainENV", "envProtocol", "hasLed", "canSample"],
-	imu: ["m5chainIMU", "imuProtocol", "hasLed", "canSample"],
-	joystick: ["m5chainJoyStick", "hasLed", "hasKey", "canSample"],
-	key: ["m5chainKey", "hasLed", "hasKey"],
-	mic: ["m5chainMIC", "micProtocol", "hasLed", "canSample"],
 	mono: ["m5chainMono", "m5chainMatrixDisplay", "matrixDisplayProtocol"],
-	pir: ["m5chainPIR", "pirProtocol", "hasLed", "canSample"],
 	rgb: ["m5chainRGB", "m5chainMatrixDisplay", "matrixDisplayProtocol"],
 	switch: ["m5chainSwitch", "switchProtocol", "hasLed", "canSample"],
-	tof: ["m5chainToF", "hasLed", "canSample"],
+	env: ["m5chainENV", "envProtocol", "hasLed", "canSample"],
+	imu: ["m5chainIMU", "imuProtocol", "hasLed", "canSample"],
+	dlight: ["m5chainDLight", "dlightProtocol", "hasLed", "canSample"],
 };
 export const allDeviceModules = [...new Set([...Object.values(deviceModules).flat(), "m5chainDevices"])];
 export const libraryModules = [...coreModules, ...allDeviceModules];
@@ -37,14 +38,15 @@ export function assertManifestContract(manifest, { mod = false, devices = [] } =
 	for (const name of expected) {
 		const sources = manifest.modules?.[name];
 		assert(Array.isArray(sources) && sources.length === 1, `${name}: expected exactly one source mapping`);
-		const declaration = mod && modCoreModules.includes(name);
+		const declaration = name === "types" || (mod && modCoreModules.includes(name));
 		const source = `${sources[0]}${declaration ? ".d.ts" : ".ts"}`;
 		assert(existsSync(source), `${name}: missing ${declaration ? "declaration" : "runtime source"}: ${source}`);
-		if (name !== "types" && !declaration) assert(manifest.preload?.includes(name), `${name}: missing preload entry`);
+		if (!declaration) assert(manifest.preload?.includes(name), `${name}: missing preload entry`);
 	}
 	for (const name of libraryModules) {
 		if (!expected.includes(name)) assert(!manifest.modules?.[name], `${name}: unexpected module in selective manifest`);
 	}
+	assert(!manifest.preload?.includes("types"), "types: declaration must not be preloaded");
 	if (mod) {
 		for (const name of coreModules) assert(!manifest.preload?.includes(name), `${name}: Mod must use Host runtime`);
 	}

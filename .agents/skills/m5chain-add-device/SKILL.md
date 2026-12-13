@@ -53,9 +53,9 @@ description: moddable-m5chain に新しい M5Stack Chain デバイスのサポ�
 | `src/m5chain/nameProtocol.ts` | 複雑な符号化・復号、検証、凍結したコマンド・定数、関連型が必要な場合に追加する |
 | `src/m5chain/manifest_device_name.json` | 必要な feature の include、実装と補助モジュールの modules/preload |
 | `manifests/devices/name.json` | 内部マニフェストへ転送する安定した公開エントリポイント |
-| `src/m5chain/manifest_devices_all.json` | 全デバイス構成への include |
-| `src/m5chain/m5chainDevices.ts` | import と `M5CHAIN_DEVICE_CLASSES` への登録 |
-| `src/m5chain/typings/` | Host 所有の共有型・基底 API を変更した場合だけ、対応する宣言を同期 |
+| `scripts/lib/manifest-contracts.mjs` | `deviceModules` にデバイスモジュールと依存先をこの順で追加する |
+| `src/m5chain/manifest_devices_all.json` と `src/m5chain/m5chainDevices.ts` | `npm run generate:devices` で生成し、両方の差分を含める |
+| `src/m5chain/typings/` | Host と Mod の共有型は `types.d.ts` で管理し、基底 API の変更時は対応する宣言を同期する |
 
 `NAME` / `name` は既存の命名規則に沿って対象名に置き換える。表を手がかりにファイルを探し、
 変更時点の構成を確認する。デバイス用の宣言ファイルを無条件に増やさない。
