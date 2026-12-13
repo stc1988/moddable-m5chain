@@ -16,8 +16,12 @@ Run the commands below from the repository root.
 
 ## Validation
 
-The [validation workflow](../.github/workflows/ci.yml) runs lint, Host/Mod type checks, SDK-independent tests, and the
-web build on pull requests. SDK tools, simulators, and ESP32 firmware are built and tested locally.
+The [validation workflow](../.github/workflows/ci.yml) runs actionlint for GitHub Actions workflows, source lint,
+Host/Mod type checks, SDK-independent tests, and the web build on pull requests and pushes to `main`.
+On pushes to `main` and manual runs, separate jobs use the
+[Moddable CI images](https://github.com/stc1988/moddable-ci-images), pinned to SDK 10.5.0, to run `test:xs` under Xvfb
+and `test:manifests` with the ESP32 toolchain. The latter resolves public manifests and builds Hosts and Mods for
+`esp32/m5atom_matrix`. These jobs pull the published simulator and ESP32 images from GHCR.
 
 For library implementation, type, or manifest changes, run the SDK-dependent checks with your installed Moddable SDK
 and ESP32 toolchain:
