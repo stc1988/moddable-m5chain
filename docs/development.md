@@ -16,9 +16,27 @@ Run the commands below from the repository root.
 
 ## Validation
 
-The [validation workflow](../.github/workflows/ci.yml) runs actionlint for GitHub Actions workflows, source lint,
-Host/Mod type checks, SDK-independent tests, and the web build on pull requests and pushes to `main`.
-On pushes to `main` and manual runs, separate jobs use the
+The [PR checks workflow](../.github/workflows/ci.yml) runs lightweight source checks on pull requests.
+The [full validation workflow](../.github/workflows/sdk-validation.yml) runs all source checks, XS tests, and
+ESP32 Host/Mod builds on every push to `main` and on manual runs. SDK jobs do not appear in PR checks.
+Both workflows call the same [reusable source checks](../.github/workflows/checks.yml).
+
+| Change in a PR                                                           | Checks                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Only `docs/`, `.agents/`, `README.md`, `AGENTS.md`, or `LICENSE`         | actionlint, source lint, validation selection/report tests                         |
+| Only `web/` and the documentation paths above                            | The above plus Web tests and build                                                 |
+| Any other path, including shared code, dependencies, or CI configuration | All source checks: the above plus Host/Mod types, contracts, and size-script tests |
+
+PR selection uses all changed paths since the merge base, including deletions and both sides of renames.
+If the diff cannot be determined, all source checks run. Main and manual runs never skip checks based on paths;
+manually running PR checks runs all source checks but does not start SDK jobs.
+
+Each source-check run writes a **Source validation report** to the Actions run summary with each check's result
+and reason. `Skipped: changed paths` means the change did not require that check; `Not executed` means an earlier
+step failed, was cancelled, or did not complete. Failed and cancelled checks retain their actual outcomes.
+Full validation also writes a combined report after all source and SDK jobs finish, including failed jobs.
+
+SDK jobs use the
 [Moddable CI images](https://github.com/stc1988/moddable-ci-images), pinned to SDK 10.5.0, to run `test:xs` under Xvfb
 and `test:manifests` with the ESP32 toolchain. The latter resolves public manifests and builds Hosts and Mods for
 `esp32/m5atom_matrix`. These jobs pull the published simulator and ESP32 images from GHCR.

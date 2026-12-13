@@ -1,0 +1,80 @@
+name: Full validation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+    with:
+      full: true
+
+  xs:
+    name: XS runtime tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run XS tests in the simulator image
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace" \
+            --workdir /workspace \
+            ghcr.io/stc1988/moddable-ci:10.5.0-simulator \
+            bash -ec '
+              npm ci
+              mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/tech.moddable.mcsim"
+              timeout --kill-after=5s 5m xvfb-run -a npm run test:xs
+            '
+
+  manifests:
+    name: ESP32 Host and Mod builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate manifests and build Hosts and Mods in the ESP32 image
+        run: |
+          docker run --rm \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/workspace" \
+            --workdir /workspace \
+            ghcr.io/stc1988/moddable-ci:10.5.0-esp32 \
+            bash -ec 'npm ci && npm run test:manifests'
+
+  report:
+    name: Full validation report
+    needs: [checks, xs, manifests]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Report all validation jobs
+        env:
+          SOURCE_RESULT: ${{ needs.checks.result }}
+          XS_RESULT: ${{ needs.xs.result }}
+          MANIFEST_RESULT: ${{ needs.manifests.result }}
+        run: |
+          {
+            echo '## Full validation'
+            echo 'All checks are required on main and manual runs; changed paths do not skip checks.'
+            echo ''
+            echo '| Check | Result |'
+            echo '| --- | --- |'
+            printf '| Source checks | %s |\n' "$SOURCE_RESULT"
+            printf '| XS runtime tests | %s |\n' "$XS_RESULT"
+            printf '| ESP32 Host and Mod builds | %s |\n' "$MANIFEST_RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$SOURCE_RESULT" == success && "$XS_RESULT" == success && "$MANIFEST_RESULT" == success ]]
