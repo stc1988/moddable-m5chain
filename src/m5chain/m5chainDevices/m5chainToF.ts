@@ -1,6 +1,13 @@
 import CanSample from "canSample";
 import HasLed from "hasLed";
-import { assertKnownConfigurationOptions, readPacketByte, readPacketUint16LE, withDeviceFeatures } from "m5chainDevice";
+import {
+	assertKnownConfigurationOptions,
+	readCommand,
+	readPacketUint16LE,
+	readSamplePacket,
+	withDeviceFeatures,
+	writeSetting,
+} from "m5chainDevice";
 import type { DeviceConfiguration, DeviceConfigurationSnapshot } from "types";
 
 export const MeasurementMode = Object.freeze({
@@ -83,18 +90,12 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	}
 
 	override async readSample(): Promise<number | undefined> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWaitForResult(this.id, M5ChainToF.CMD.GET_DISTANCE, bus.cmdBuffer, 0);
-		if (!(packet instanceof Uint8Array)) {
-			throw new Error(`ToF sample read failed: ${packet.__m5chain}`);
-		}
+		const packet = await readSamplePacket(this, M5ChainToF.CMD.GET_DISTANCE, "ToF");
 		return readPacketUint16LE(packet, 6, "read ToF sample");
 	}
 
-	async getDistance(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.GET_DISTANCE, bus.cmdBuffer, 0);
-		return readPacketUint16LE(packet, 6, "get ToF distance");
+	getDistance(): Promise<number> {
+		return readCommand(this, M5ChainToF.CMD.GET_DISTANCE, "get ToF distance", readPacketUint16LE);
 	}
 	async getMeasurementDistance(): Promise<number> {
 		return await this.getDistance();
@@ -104,35 +105,33 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		if (time < 20 || time > 200) {
 			throw new RangeError("Measurement time must be between 20 and 200 milliseconds.");
 		}
-		const bus = this.bus;
-		const cmdBuffer = bus.cmdBuffer;
+		const cmdBuffer = this.bus.cmdBuffer;
 		cmdBuffer[0] = time;
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.SET_MEASUREMENT_TIME, cmdBuffer, 1);
-		const result = readPacketByte(packet, 6, "set ToF measurement time");
-		if (result !== 1) {
-			throw new Error("configure measurement time failed.\n");
-		}
+		await writeSetting(
+			this,
+			M5ChainToF.CMD.SET_MEASUREMENT_TIME,
+			1,
+			"ToF measurement time",
+			"configure measurement time",
+		);
 	}
-	async #getMeasurementTime(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.GET_MEASUREMENT_TIME, bus.cmdBuffer, 0);
-		return readPacketByte(packet, 6, "get ToF measurement time");
+	#getMeasurementTime(): Promise<number> {
+		return readCommand(this, M5ChainToF.CMD.GET_MEASUREMENT_TIME, "get ToF measurement time");
 	}
 
 	async #setMeasurementMode(mode: MeasurementMode): Promise<void> {
-		const bus = this.bus;
-		const cmdBuffer = bus.cmdBuffer;
+		const cmdBuffer = this.bus.cmdBuffer;
 		cmdBuffer[0] = measurementModeToValue(mode);
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.SET_MEASUREMENT_MODE, cmdBuffer, 1);
-		const result = readPacketByte(packet, 6, "set ToF measurement mode");
-		if (result !== 1) {
-			throw new Error("configure measurement mode failed.\n");
-		}
+		await writeSetting(
+			this,
+			M5ChainToF.CMD.SET_MEASUREMENT_MODE,
+			1,
+			"ToF measurement mode",
+			"configure measurement mode",
+		);
 	}
 	async #getMeasurementMode(): Promise<MeasurementMode> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.GET_MEASUREMENT_MODE, bus.cmdBuffer, 0);
-		const mode = readPacketByte(packet, 6, "get ToF measurement mode");
+		const mode = await readCommand(this, M5ChainToF.CMD.GET_MEASUREMENT_MODE, "get ToF measurement mode");
 		switch (mode) {
 			case 0:
 				return MeasurementMode.STOP;
@@ -146,19 +145,18 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	}
 
 	async #setMeasurementStatus(status: MeasurementStatus): Promise<void> {
-		const bus = this.bus;
-		const cmdBuffer = bus.cmdBuffer;
+		const cmdBuffer = this.bus.cmdBuffer;
 		cmdBuffer[0] = measurementStatusToValue(status);
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.SET_MEASUREMENT_STATUS, cmdBuffer, 1);
-		const result = readPacketByte(packet, 6, "set ToF measurement status");
-		if (result !== 1) {
-			throw new Error("set measurement status failed.\n");
-		}
+		await writeSetting(
+			this,
+			M5ChainToF.CMD.SET_MEASUREMENT_STATUS,
+			1,
+			"ToF measurement status",
+			"set measurement status",
+		);
 	}
 	async getMeasurementStatus(): Promise<MeasurementStatus> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.GET_MEASUREMENT_STATUS, bus.cmdBuffer, 0);
-		const status = readPacketByte(packet, 6, "get ToF measurement status");
+		const status = await readCommand(this, M5ChainToF.CMD.GET_MEASUREMENT_STATUS, "get ToF measurement status");
 		switch (status) {
 			case 0:
 				return MeasurementStatus.IDLE;
@@ -170,9 +168,11 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	}
 
 	async getMeasurementCompletionFlag(): Promise<MeasurementCompletionFlag> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainToF.CMD.GET_MEASUREMENT_COMPLETION_FLAG, bus.cmdBuffer, 0);
-		const flag = readPacketByte(packet, 6, "get ToF measurement completion flag");
+		const flag = await readCommand(
+			this,
+			M5ChainToF.CMD.GET_MEASUREMENT_COMPLETION_FLAG,
+			"get ToF measurement completion flag",
+		);
 		switch (flag) {
 			case 0:
 				return MeasurementCompletionFlag.INCOMPLETE;

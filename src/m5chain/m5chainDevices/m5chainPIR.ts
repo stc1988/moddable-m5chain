@@ -1,6 +1,13 @@
 import CanSample from "canSample";
 import HasLed from "hasLed";
-import { assertKnownConfigurationOptions, readPacketByte, withDeviceFeatures } from "m5chainDevice";
+import {
+	assertKnownConfigurationOptions,
+	readCommand,
+	readPacketByte,
+	readSamplePacket,
+	withDeviceFeatures,
+	writeSetting,
+} from "m5chainDevice";
 import {
 	assertPIRHoldSeconds,
 	PIR_COMMAND,
@@ -76,18 +83,12 @@ class M5ChainPIR extends withDeviceFeatures(HasLed, CanSample<PIRStatus>()) {
 	}
 
 	override async readSample(): Promise<PIRStatus | undefined> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWaitForResult(this.id, M5ChainPIR.CMD.GET_STATUS, bus.cmdBuffer, 0);
-		if (!(packet instanceof Uint8Array)) {
-			throw new Error(`PIR sample read failed: ${packet.__m5chain}`);
-		}
+		const packet = await readSamplePacket(this, M5ChainPIR.CMD.GET_STATUS, "PIR");
 		return pirStatusFromValue(readPacketByte(packet, 6, "read PIR sample"));
 	}
 
 	async getPresenceStatus(): Promise<PIRStatus> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainPIR.CMD.GET_STATUS, bus.cmdBuffer, 0);
-		return pirStatusFromValue(readPacketByte(packet, 6, "get PIR presence status"));
+		return pirStatusFromValue(await readCommand(this, M5ChainPIR.CMD.GET_STATUS, "get PIR presence status"));
 	}
 
 	async isPersonDetected(): Promise<boolean> {
@@ -101,16 +102,11 @@ class M5ChainPIR extends withDeviceFeatures(HasLed, CanSample<PIRStatus>()) {
 	async #setReportMode(mode: PIRReportMode): Promise<void> {
 		const bus = this.bus;
 		bus.cmdBuffer[0] = pirReportModeToValue(mode);
-		const packet = await bus.sendAndWait(this.id, M5ChainPIR.CMD.SET_REPORT_MODE, bus.cmdBuffer, 1);
-		if (readPacketByte(packet, 6, "set PIR report mode") !== 1) {
-			throw new Error("configure PIR report mode failed.\n");
-		}
+		await writeSetting(this, M5ChainPIR.CMD.SET_REPORT_MODE, 1, "PIR report mode");
 	}
 
 	async #getReportMode(): Promise<PIRReportMode> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainPIR.CMD.GET_REPORT_MODE, bus.cmdBuffer, 0);
-		return pirReportModeFromValue(readPacketByte(packet, 6, "get PIR report mode"));
+		return pirReportModeFromValue(await readCommand(this, M5ChainPIR.CMD.GET_REPORT_MODE, "get PIR report mode"));
 	}
 
 	async #setHoldSeconds(holdSeconds: number, saveToFlash: boolean): Promise<void> {
@@ -121,16 +117,11 @@ class M5ChainPIR extends withDeviceFeatures(HasLed, CanSample<PIRStatus>()) {
 		const bus = this.bus;
 		bus.cmdBuffer[0] = holdSeconds;
 		bus.cmdBuffer[1] = saveToFlash ? 1 : 0;
-		const packet = await bus.sendAndWait(this.id, M5ChainPIR.CMD.SET_HOLD_SECONDS, bus.cmdBuffer, 2);
-		if (readPacketByte(packet, 6, "set PIR hold time") !== 1) {
-			throw new Error("configure PIR hold time failed.\n");
-		}
+		await writeSetting(this, M5ChainPIR.CMD.SET_HOLD_SECONDS, 2, "PIR hold time");
 	}
 
-	async #getHoldSeconds(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainPIR.CMD.GET_HOLD_SECONDS, bus.cmdBuffer, 0);
-		return readPacketByte(packet, 6, "get PIR hold time");
+	#getHoldSeconds(): Promise<number> {
+		return readCommand(this, M5ChainPIR.CMD.GET_HOLD_SECONDS, "get PIR hold time");
 	}
 }
 

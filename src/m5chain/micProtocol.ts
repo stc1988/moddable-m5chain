@@ -1,4 +1,4 @@
-import { readPacketByte } from "m5chainDevice";
+import { assertIntegerInRange, readPacketByte } from "m5chainDevice";
 
 export const MIC_REPORT_MODE = Object.freeze({
 	DISABLED: 0,
@@ -64,19 +64,9 @@ export function micReportModeFromValue(value: number): MICReportMode {
 }
 
 export function assertMICThreshold(threshold: number): void {
-	if (!Number.isInteger(threshold) || threshold < 0 || threshold > ADC_12BIT_MAX) {
-		throw new RangeError(`threshold must be an integer between 0 and ${ADC_12BIT_MAX}.`);
-	}
+	assertIntegerInRange("threshold", threshold, 0, ADC_12BIT_MAX);
 }
 
 export function assertMICTriggerInterval(triggerIntervalMs: number): void {
-	if (
-		!Number.isInteger(triggerIntervalMs) ||
-		triggerIntervalMs < TRIGGER_INTERVAL_MIN_MS ||
-		triggerIntervalMs > TRIGGER_INTERVAL_MAX_MS
-	) {
-		throw new RangeError(
-			`triggerIntervalMs must be an integer between ${TRIGGER_INTERVAL_MIN_MS} and ${TRIGGER_INTERVAL_MAX_MS}.`,
-		);
-	}
+	assertIntegerInRange("triggerIntervalMs", triggerIntervalMs, TRIGGER_INTERVAL_MIN_MS, TRIGGER_INTERVAL_MAX_MS);
 }

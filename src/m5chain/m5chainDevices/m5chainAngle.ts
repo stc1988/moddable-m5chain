@@ -1,6 +1,13 @@
 import CanSample from "canSample";
 import HasLed from "hasLed";
-import { assertKnownConfigurationOptions, readPacketByte, readPacketUint16LE, withDeviceFeatures } from "m5chainDevice";
+import {
+	assertKnownConfigurationOptions,
+	readCommand,
+	readPacketUint16LE,
+	readSamplePacket,
+	withDeviceFeatures,
+	writeSetting,
+} from "m5chainDevice";
 import type { DeviceConfiguration, DeviceConfigurationSnapshot } from "types";
 
 export const AngleRotationDirection = Object.freeze({
@@ -54,20 +61,14 @@ class M5ChainAngle extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	}
 
 	override async readSample(): Promise<number | undefined> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWaitForResult(this.id, M5ChainAngle.CMD.GET_12ADC, bus.cmdBuffer, 0);
-		if (!(packet instanceof Uint8Array)) {
-			throw new Error(`Angle sample read failed: ${packet.__m5chain}`);
-		}
+		const packet = await readSamplePacket(this, M5ChainAngle.CMD.GET_12ADC, "Angle");
 		const adc = readPacketUint16LE(packet, 6, "read angle sample");
 		const value = (adc & ADC_12BIT_MAX) / ADC_12BIT_MAX;
 		return Math.round(value * 100) / 100;
 	}
 
-	async getAngle12Adc(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainAngle.CMD.GET_12ADC, bus.cmdBuffer, 0);
-		return readPacketUint16LE(packet, 6, "get 12-bit angle ADC");
+	getAngle12Adc(): Promise<number> {
+		return readCommand(this, M5ChainAngle.CMD.GET_12ADC, "get 12-bit angle ADC", readPacketUint16LE);
 	}
 	async getAngle12Deg(): Promise<number> {
 		const adc = await this.getAngle12Adc();
@@ -79,27 +80,18 @@ class M5ChainAngle extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		return Math.round(value * 100) / 100;
 	}
 
-	async getAngle8Adc(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainAngle.CMD.GET_8ADC, bus.cmdBuffer, 0);
-		return readPacketByte(packet, 6, "get 8-bit angle ADC");
+	getAngle8Adc(): Promise<number> {
+		return readCommand(this, M5ChainAngle.CMD.GET_8ADC, "get 8-bit angle ADC");
 	}
 
 	async #setAngleRotationDirection(direction: AngleRotationDirection): Promise<void> {
-		const bus = this.bus;
-		const cmdBuffer = bus.cmdBuffer;
+		const cmdBuffer = this.bus.cmdBuffer;
 		cmdBuffer[0] = angleRotationDirectionToValue(direction);
-		const packet = await bus.sendAndWait(this.id, M5ChainAngle.CMD.SET_CLOCKWISE_STATUS, cmdBuffer, 1);
-		const result = readPacketByte(packet, 6, "set angle rotation direction");
-		if (result !== 1) {
-			throw new Error("configure angle rotation direction failed.\n");
-		}
+		await writeSetting(this, M5ChainAngle.CMD.SET_CLOCKWISE_STATUS, 1, "angle rotation direction");
 	}
 
 	async #getAngleRotationDirection(): Promise<AngleRotationDirection> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainAngle.CMD.GET_CLOCKWISE_STATUS, bus.cmdBuffer, 0);
-		const direction = readPacketByte(packet, 6, "get angle rotation direction");
+		const direction = await readCommand(this, M5ChainAngle.CMD.GET_CLOCKWISE_STATUS, "get angle rotation direction");
 		switch (direction) {
 			case 0:
 				return AngleRotationDirection.CLOCKWISE;

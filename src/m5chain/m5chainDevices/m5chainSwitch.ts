@@ -3,9 +3,11 @@ import HasLed from "hasLed";
 import {
 	assertKnownConfigurationOptions,
 	assertObjectOption,
-	readPacketByte,
+	readCommand,
 	readPacketUint16LE,
+	readSamplePacket,
 	withDeviceFeatures,
+	writeSetting,
 } from "m5chainDevice";
 import {
 	assertSwitchThresholds,
@@ -120,30 +122,20 @@ class M5ChainSwitch extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	}
 
 	override async readSample(): Promise<number | undefined> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWaitForResult(this.id, M5ChainSwitch.CMD.GET_12ADC, bus.cmdBuffer, 0);
-		if (!(packet instanceof Uint8Array)) {
-			throw new Error(`Switch sample read failed: ${packet.__m5chain}`);
-		}
+		const packet = await readSamplePacket(this, M5ChainSwitch.CMD.GET_12ADC, "Switch");
 		return readPacketUint16LE(packet, 6, "read switch sample");
 	}
 
-	async getSwitch12Adc(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.GET_12ADC, bus.cmdBuffer, 0);
-		return readPacketUint16LE(packet, 6, "get 12-bit switch ADC");
+	getSwitch12Adc(): Promise<number> {
+		return readCommand(this, M5ChainSwitch.CMD.GET_12ADC, "get 12-bit switch ADC", readPacketUint16LE);
 	}
 
-	async getSwitch8Adc(): Promise<number> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.GET_8ADC, bus.cmdBuffer, 0);
-		return readPacketByte(packet, 6, "get 8-bit switch ADC");
+	getSwitch8Adc(): Promise<number> {
+		return readCommand(this, M5ChainSwitch.CMD.GET_8ADC, "get 8-bit switch ADC");
 	}
 
 	async getSwitchStatus(): Promise<SwitchStatus> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.GET_STATUS, bus.cmdBuffer, 0);
-		return switchStatusFromValue(readPacketByte(packet, 6, "get switch status"));
+		return switchStatusFromValue(await readCommand(this, M5ChainSwitch.CMD.GET_STATUS, "get switch status"));
 	}
 
 	async isOpen(): Promise<boolean> {
@@ -158,16 +150,11 @@ class M5ChainSwitch extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		const bus = this.bus;
 		bus.cmdBuffer[0] = switchDirectionToValue(direction);
 		bus.cmdBuffer[1] = saveToFlash ? 1 : 0;
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.SET_DIRECTION, bus.cmdBuffer, 2);
-		if (readPacketByte(packet, 6, "set switch direction") !== 1) {
-			throw new Error("configure switch direction failed.\n");
-		}
+		await writeSetting(this, M5ChainSwitch.CMD.SET_DIRECTION, 2, "switch direction");
 	}
 
 	async #getDirection(): Promise<SwitchDirection> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.GET_DIRECTION, bus.cmdBuffer, 0);
-		return switchDirectionFromValue(readPacketByte(packet, 6, "get switch direction"));
+		return switchDirectionFromValue(await readCommand(this, M5ChainSwitch.CMD.GET_DIRECTION, "get switch direction"));
 	}
 
 	async #setThresholds(thresholds: SwitchThresholds, saveToFlash: boolean): Promise<void> {
@@ -178,10 +165,7 @@ class M5ChainSwitch extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		bus.cmdBuffer[2] = thresholds.close & 0xff;
 		bus.cmdBuffer[3] = thresholds.close >> 8;
 		bus.cmdBuffer[4] = saveToFlash ? 1 : 0;
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.SET_THRESHOLDS, bus.cmdBuffer, 5);
-		if (readPacketByte(packet, 6, "set switch thresholds") !== 1) {
-			throw new Error("configure switch thresholds failed.\n");
-		}
+		await writeSetting(this, M5ChainSwitch.CMD.SET_THRESHOLDS, 5, "switch thresholds");
 	}
 
 	async #getThresholds(): Promise<SwitchThresholds> {
@@ -196,16 +180,13 @@ class M5ChainSwitch extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	async #setReportMode(mode: SwitchReportMode): Promise<void> {
 		const bus = this.bus;
 		bus.cmdBuffer[0] = switchReportModeToValue(mode);
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.SET_REPORT_MODE, bus.cmdBuffer, 1);
-		if (readPacketByte(packet, 6, "set switch report mode") !== 1) {
-			throw new Error("configure switch report mode failed.\n");
-		}
+		await writeSetting(this, M5ChainSwitch.CMD.SET_REPORT_MODE, 1, "switch report mode");
 	}
 
 	async #getReportMode(): Promise<SwitchReportMode> {
-		const bus = this.bus;
-		const packet = await bus.sendAndWait(this.id, M5ChainSwitch.CMD.GET_REPORT_MODE, bus.cmdBuffer, 0);
-		return switchReportModeFromValue(readPacketByte(packet, 6, "get switch report mode"));
+		return switchReportModeFromValue(
+			await readCommand(this, M5ChainSwitch.CMD.GET_REPORT_MODE, "get switch report mode"),
+		);
 	}
 }
 

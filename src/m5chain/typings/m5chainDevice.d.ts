@@ -32,6 +32,24 @@ declare class M5ChainDevice {
 	getFirmwareVersion(): Promise<number>;
 }
 
+declare function readSamplePacket(
+	device: Pick<M5ChainDevice, "bus" | "id">,
+	cmd: number,
+	name: string,
+): Promise<Uint8Array>;
+declare function readCommand(
+	device: Pick<M5ChainDevice, "bus" | "id">,
+	cmd: number,
+	operation: string,
+	decode?: typeof readPacketUint16LE,
+): Promise<number>;
+declare function writeSetting(
+	device: Pick<M5ChainDevice, "bus" | "id">,
+	cmd: number,
+	size: number,
+	operation: string,
+	failure?: string,
+): Promise<void>;
 declare function assertObjectOption(name: string, value: unknown): void;
 declare function assertKnownConfigurationOptions(options: DeviceConfiguration, known: string[]): void;
 declare function readPacketByte(packet: Uint8Array, offset: number, operation: string, packetKind?: string): number;
@@ -62,9 +80,12 @@ export {
 	assertObjectOption,
 	M5ChainDevice,
 	packetPayloadView,
+	readCommand,
 	readPacketByte,
 	readPacketInt8,
 	readPacketInt16LE,
 	readPacketUint16LE,
+	readSamplePacket,
 	withDeviceFeatures,
+	writeSetting,
 };

@@ -1,4 +1,4 @@
-import { readPacketByte } from "m5chainDevice";
+import { assertIntegerInRange, readPacketByte } from "m5chainDevice";
 
 export const SWITCH_DIRECTION = Object.freeze({
 	DOWN_TO_UP_DECREASES: 0,
@@ -90,12 +90,8 @@ export function switchReportModeFromValue(value: number): SwitchReportMode {
 }
 
 export function assertSwitchThresholds(open: number, close: number): void {
-	if (!Number.isInteger(open) || open < 0 || open > ADC_12BIT_MAX) {
-		throw new RangeError(`thresholds.open must be an integer between 0 and ${ADC_12BIT_MAX}.`);
-	}
-	if (!Number.isInteger(close) || close < 0 || close > ADC_12BIT_MAX) {
-		throw new RangeError(`thresholds.close must be an integer between 0 and ${ADC_12BIT_MAX}.`);
-	}
+	assertIntegerInRange("thresholds.open", open, 0, ADC_12BIT_MAX);
+	assertIntegerInRange("thresholds.close", close, 0, ADC_12BIT_MAX);
 	if (open <= close) {
 		throw new RangeError("thresholds.open must be greater than thresholds.close.");
 	}

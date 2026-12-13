@@ -41,6 +41,41 @@ function readPacketInt16LE(packet: Uint8Array, offset: number, operation: string
 	return value > 0x7fff ? value - 0x10000 : value;
 }
 
+async function readSamplePacket(
+	device: Pick<M5ChainDevice, "bus" | "id">,
+	cmd: number,
+	name: string,
+): Promise<Uint8Array> {
+	const bus = device.bus;
+	const result = await bus.sendAndWaitForResult(device.id, cmd, bus.cmdBuffer, 0);
+	if (!(result instanceof Uint8Array)) throw new Error(`${name} sample read failed: ${result.__m5chain}`);
+	return result;
+}
+
+async function readCommand(
+	device: Pick<M5ChainDevice, "bus" | "id">,
+	cmd: number,
+	operation: string,
+	decode: typeof readPacketUint16LE = readPacketByte,
+): Promise<number> {
+	const bus = device.bus;
+	const packet = await bus.sendAndWait(device.id, cmd, bus.cmdBuffer, 0);
+	return decode(packet, 6, operation);
+}
+
+async function writeSetting(
+	device: Pick<M5ChainDevice, "bus" | "id">,
+	cmd: number,
+	size: number,
+	operation: string,
+	failure?: string,
+): Promise<void> {
+	const bus = device.bus;
+	const packet = await bus.sendAndWait(device.id, cmd, bus.cmdBuffer, size);
+	if (readPacketByte(packet, 6, `set ${operation}`) !== 1)
+		throw new Error(`${failure ?? `configure ${operation}`} failed.\n`);
+}
+
 function assertObjectOption(name: string, value: unknown) {
 	if (value === undefined) return;
 	if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -204,9 +239,12 @@ export {
 	assertObjectOption,
 	M5ChainDevice,
 	packetPayloadView,
+	readCommand,
 	readPacketByte,
 	readPacketInt8,
 	readPacketInt16LE,
 	readPacketUint16LE,
+	readSamplePacket,
 	withDeviceFeatures,
+	writeSetting,
 };
