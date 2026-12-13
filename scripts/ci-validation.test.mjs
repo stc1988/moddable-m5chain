@@ -66,10 +66,13 @@ test("report distinguishes changed-path skips from failure, cancellation, and up
 		policy: { outcome: "cancelled" },
 		types: { outcome: "skipped" },
 	});
-	assert.match(report, /actionlint \| success/);
-	assert.match(report, /Source lint \| failure/);
-	assert.match(report, /report tests \| cancelled/);
-	assert.match(report, /Host\/Mod types \| Skipped: changed paths/);
+	assert.match(report, /actionlint \| success \| \|/);
+	assert.match(report, /Source lint \| failure \| \|/);
+	assert.match(report, /report tests \| cancelled \| \|/);
+	assert.match(report, /Host\/Mod types \| Skipped: changed paths \| No changes outside documentation and web\//);
+	const executed = createReport(selectChecks(["src/m5chain/m5chain.ts"]), { size: { outcome: "success" } });
+	assert.match(executed, /Size-script tests \| success \| \|/);
+	assert.doesNotMatch(executed, /Changes outside documentation|Always required/);
 	assert.match(createReport(selectChecks([], "Full run"), {}), /Host\/Mod types \| Not executed/);
 	assert.match(createReport(undefined, {}), /no path-based skips were approved/);
 });

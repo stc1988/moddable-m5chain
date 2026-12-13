@@ -48,12 +48,7 @@ export function createReport(plan, steps) {
 	];
 	const rows = checks.map(([id, label, scope]) => {
 		const outcome = steps[id]?.outcome;
-		if (outcome && outcome !== "skipped") {
-			const reason = scope
-				? (plan?.[`${scope}Reason`] ?? plan?.reason ?? "Selected for validation.")
-				: "Always required.";
-			return `| ${label} | ${outcome} | ${reason} |`;
-		}
+		if (outcome && outcome !== "skipped") return `| ${label} | ${outcome} | |`;
 		if (scope && plan?.[scope] === false) return `| ${label} | Skipped: changed paths | ${plan[`${scope}Reason`]} |`;
 		return `| ${label} | Not executed | An earlier step failed, was cancelled, or did not complete. |`;
 	});
@@ -63,7 +58,7 @@ export function createReport(plan, steps) {
 		plan?.reason ?? "Validation planning did not complete; no path-based skips were approved.",
 		...(plan?.base ? [`Compared commits: \`${plan.base}\` → \`${plan.head}\`.`] : []),
 		"",
-		"| Check | Result | Reason |",
+		"| Check | Result | Skip reason |",
 		"| --- | --- | --- |",
 		...rows,
 		"",

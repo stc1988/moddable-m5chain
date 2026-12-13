@@ -31,8 +31,9 @@ PR selection uses all changed paths since the merge base, including deletions an
 If the diff cannot be determined, all source checks run. Main and manual runs never skip checks based on paths;
 manually running PR checks runs all source checks but does not start SDK jobs.
 
-Each source-check run writes a **Source validation report** to the Actions run summary with each check's result
-and reason. `Skipped: changed paths` means the change did not require that check; `Not executed` means an earlier
+Each source-check run writes a **Source validation report** to the Actions run summary with each check's result.
+The skip reason is shown only for skipped or unexecuted checks. `Skipped: changed paths` means the change did not
+require that check; `Not executed` means an earlier
 step failed, was cancelled, or did not complete. Failed and cancelled checks retain their actual outcomes.
 Full validation also writes a combined report after all source and SDK jobs finish, including failed jobs.
 
