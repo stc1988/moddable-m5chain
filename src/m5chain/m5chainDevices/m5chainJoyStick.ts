@@ -50,12 +50,10 @@ class M5ChainJoyStick extends withDeviceFeatures(HasLed, HasKey, CanSample<Joyst
 	} as const);
 	override async configure(options: JoystickConfiguration = {}): Promise<void> {
 		assertKnownConfigurationOptions(options, ["key", "mappedRange"]);
+		const range = options.mappedRange;
+		assertObjectOption("options.mappedRange", range);
 		await super.configure(options);
-		if (options.mappedRange !== undefined) {
-			const range = options.mappedRange;
-			assertObjectOption("options.mappedRange", range);
-			await this.#setJoystickMappedRange(range.xMin, range.xMax, range.yMin, range.yMax);
-		}
+		if (range !== undefined) await this.#setJoystickMappedRange(range.xMin, range.xMax, range.yMin, range.yMax);
 	}
 
 	override async readConfiguration(): Promise<JoystickConfigurationSnapshot> {

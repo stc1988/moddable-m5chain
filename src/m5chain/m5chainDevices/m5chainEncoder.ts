@@ -65,11 +65,18 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 	#lastValue: number | undefined;
 	override async configure(options: EncoderConfiguration = {}): Promise<void> {
 		assertKnownConfigurationOptions(options, ["key", "abDirection", "saveToFlash"]);
-		await super.configure(options);
-		if (options.abDirection !== undefined) {
-			await this.#setEncoderABDirect(options.abDirection, options.saveToFlash ?? SaveToFlash.DISABLE);
-		} else if (options.saveToFlash !== undefined) {
+		const { abDirection, saveToFlash } = options;
+		if (abDirection === undefined && saveToFlash !== undefined) {
 			throw new RangeError("options.saveToFlash requires options.abDirection.");
+		}
+		const direction = abDirection === undefined ? undefined : encoderABDirectionToValue(abDirection);
+		const save = saveToFlashToValue(saveToFlash ?? SaveToFlash.DISABLE);
+		await super.configure(options);
+		if (direction !== undefined) {
+			const data = this.bus.cmdBuffer;
+			data[0] = direction;
+			data[1] = save;
+			await writeSetting(this, M5ChainEncoder.CMD.SET_AB_STATUS, 2, "encoder AB direction");
 		}
 	}
 
@@ -115,12 +122,6 @@ class M5ChainEncoder extends withDeviceFeatures(HasLed, HasKey, CanSample<number
 		if (result !== 1) {
 			throw new Error("resetEncoderIncValue failed.\n");
 		}
-	}
-	async #setEncoderABDirect(direct: EncoderABDirection, saveToFlash: SaveToFlash = 0): Promise<void> {
-		const cmdBuffer = this.bus.cmdBuffer;
-		cmdBuffer[0] = encoderABDirectionToValue(direct);
-		cmdBuffer[1] = saveToFlashToValue(saveToFlash);
-		await writeSetting(this, M5ChainEncoder.CMD.SET_AB_STATUS, 2, "encoder AB direction");
 	}
 
 	async #getEncoderABDirect(): Promise<EncoderABDirection> {

@@ -29,6 +29,10 @@
 - `await device.getBootloaderVersion()`
 - `await device.getFirmwareVersion()`
 
+Built-in devices check locally verifiable settings before sending configuration commands. For example,
+`pir.configure({ reportMode: 1, holdSeconds: 256 })` rejects without changing the report mode.
+Commands run in sequence. If a later command fails on the device, earlier changes are not rolled back.
+
 Unknown device types remain in the device list as `M5ChainUnknownDevice`. They expose the common device API, allowing
 applications to keep using recognized devices on the same chain and to report unsupported type IDs.
 

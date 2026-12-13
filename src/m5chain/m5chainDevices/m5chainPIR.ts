@@ -63,15 +63,16 @@ class M5ChainPIR extends withDeviceFeatures(HasLed, CanSample<PIRStatus>()) {
 	override async configure(options: PIRConfiguration = {}): Promise<void> {
 		assertKnownConfigurationOptions(options, ["reportMode", "holdSeconds", "saveToFlash"]);
 		await super.configure(options);
-
-		if (options.reportMode !== undefined) {
-			await this.#setReportMode(options.reportMode);
-		}
-		if (options.holdSeconds !== undefined) {
-			await this.#setHoldSeconds(options.holdSeconds, options.saveToFlash ?? false);
+		const { reportMode, holdSeconds } = options;
+		const saveToFlash = options.saveToFlash ?? false;
+		if (holdSeconds !== undefined) {
+			assertPIRHoldSeconds(holdSeconds);
+			if (typeof saveToFlash !== "boolean") throw new RangeError("saveToFlash must be a boolean.");
 		} else if (options.saveToFlash !== undefined) {
 			throw new RangeError("options.saveToFlash requires options.holdSeconds.");
 		}
+		if (reportMode !== undefined) await this.#setReportMode(reportMode);
+		if (holdSeconds !== undefined) await this.#setHoldSeconds(holdSeconds, saveToFlash);
 	}
 
 	override async readConfiguration(): Promise<PIRConfigurationSnapshot> {
@@ -110,10 +111,6 @@ class M5ChainPIR extends withDeviceFeatures(HasLed, CanSample<PIRStatus>()) {
 	}
 
 	async #setHoldSeconds(holdSeconds: number, saveToFlash: boolean): Promise<void> {
-		assertPIRHoldSeconds(holdSeconds);
-		if (saveToFlash !== true && saveToFlash !== false) {
-			throw new RangeError("saveToFlash must be a boolean.");
-		}
 		const bus = this.bus;
 		bus.cmdBuffer[0] = holdSeconds;
 		bus.cmdBuffer[1] = saveToFlash ? 1 : 0;

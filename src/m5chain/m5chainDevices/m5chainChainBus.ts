@@ -144,6 +144,58 @@ class ChainBusI2C {
 	}
 }
 
+function prepareGPIO(pin: number, options: ChainBusGPIOConfiguration) {
+	assertPlainObject("options", options);
+	switch (options.mode) {
+		case "output":
+			for (const key in options) {
+				if (key !== "mode" && key !== "drive" && key !== "pull") {
+					throw new RangeError(`Unsupported output GPIO option: ${key}`);
+				}
+			}
+			return {
+				command: CHAIN_BUS_COMMAND.GPIO_CONFIGURE_OUTPUT,
+				data: Uint8Array.of(
+					pin,
+					gpioDriveToValue(options.drive ?? "push-pull"),
+					gpioPullToValue(options.pull ?? "none"),
+				),
+			};
+		case "input":
+			for (const key in options) {
+				if (key !== "mode" && key !== "pull") throw new RangeError(`Unsupported input GPIO option: ${key}`);
+			}
+			return {
+				command: CHAIN_BUS_COMMAND.GPIO_CONFIGURE_INPUT,
+				data: Uint8Array.of(pin, gpioPullToValue(options.pull ?? "none")),
+			};
+		case "interrupt":
+			for (const key in options) {
+				if (key !== "mode" && key !== "pull" && key !== "edge") {
+					throw new RangeError(`Unsupported interrupt GPIO option: ${key}`);
+				}
+			}
+			return {
+				command: CHAIN_BUS_COMMAND.GPIO_CONFIGURE_INTERRUPT,
+				data: Uint8Array.of(pin, gpioPullToValue(options.pull ?? "none"), gpioEdgeToValue(options.edge)),
+			};
+		case "analog":
+			for (const key in options) {
+				if (key !== "mode") throw new RangeError(`Unsupported analog GPIO option: ${key}`);
+			}
+			return { command: CHAIN_BUS_COMMAND.GPIO_CONFIGURE_ANALOG, data: Uint8Array.of(pin) };
+		default:
+			throw new RangeError(`Unknown GPIO mode: ${(options as { mode?: unknown }).mode}`);
+	}
+}
+
+async function applyGPIO(device: ChainBusDevice, { command, data }: ReturnType<typeof prepareGPIO>) {
+	assertOperationResponse(
+		await device.bus.sendAndWait(device.id, command, data, data.length),
+		`configure GPIO ${data[0]}`,
+	);
+}
+
 class ChainBusGPIO {
 	readonly #device: ChainBusDevice;
 	readonly #readModes: () => Promise<readonly [ChainBusGPIOMode, ChainBusGPIOMode]>;
@@ -176,56 +228,7 @@ class ChainBusGPIO {
 	}
 
 	async configure(options: ChainBusGPIOConfiguration): Promise<void> {
-		assertPlainObject("options", options);
-		const bus = this.#device.bus;
-		bus.cmdBuffer[0] = this.number;
-		let command: number;
-		let size: number;
-		switch (options.mode) {
-			case "output":
-				for (const key in options) {
-					if (key !== "mode" && key !== "drive" && key !== "pull") {
-						throw new RangeError(`Unsupported output GPIO option: ${key}`);
-					}
-				}
-				bus.cmdBuffer[1] = gpioDriveToValue(options.drive ?? "push-pull");
-				bus.cmdBuffer[2] = gpioPullToValue(options.pull ?? "none");
-				command = CHAIN_BUS_COMMAND.GPIO_CONFIGURE_OUTPUT;
-				size = 3;
-				break;
-			case "input":
-				for (const key in options) {
-					if (key !== "mode" && key !== "pull") throw new RangeError(`Unsupported input GPIO option: ${key}`);
-				}
-				bus.cmdBuffer[1] = gpioPullToValue(options.pull ?? "none");
-				command = CHAIN_BUS_COMMAND.GPIO_CONFIGURE_INPUT;
-				size = 2;
-				break;
-			case "interrupt":
-				for (const key in options) {
-					if (key !== "mode" && key !== "pull" && key !== "edge") {
-						throw new RangeError(`Unsupported interrupt GPIO option: ${key}`);
-					}
-				}
-				bus.cmdBuffer[1] = gpioPullToValue(options.pull ?? "none");
-				bus.cmdBuffer[2] = gpioEdgeToValue(options.edge);
-				command = CHAIN_BUS_COMMAND.GPIO_CONFIGURE_INTERRUPT;
-				size = 3;
-				break;
-			case "analog":
-				for (const key in options) {
-					if (key !== "mode") throw new RangeError(`Unsupported analog GPIO option: ${key}`);
-				}
-				command = CHAIN_BUS_COMMAND.GPIO_CONFIGURE_ANALOG;
-				size = 1;
-				break;
-			default:
-				throw new RangeError(`Unknown GPIO mode: ${(options as { mode?: unknown }).mode}`);
-		}
-		assertOperationResponse(
-			await bus.sendAndWait(this.#device.id, command, bus.cmdBuffer, size),
-			`configure GPIO ${this.number}`,
-		);
+		await applyGPIO(this.#device, prepareGPIO(this.number, options));
 	}
 
 	async readMode(): Promise<ChainBusGPIOMode> {
@@ -293,9 +296,11 @@ class M5ChainChainBus extends ChainBusDeviceBase {
 		assertObjectOption("options", options);
 		assertKnownConfigurationOptions(options, ["i2c", "gpio1", "gpio2"]);
 		await super.configure(options);
+		const gpio1 = options.gpio1 === undefined ? undefined : prepareGPIO(1, options.gpio1);
+		const gpio2 = options.gpio2 === undefined ? undefined : prepareGPIO(2, options.gpio2);
 		if (options.i2c !== undefined) await this.i2c.configure(options.i2c);
-		if (options.gpio1 !== undefined) await this.gpio1.configure(options.gpio1);
-		if (options.gpio2 !== undefined) await this.gpio2.configure(options.gpio2);
+		if (gpio1) await applyGPIO(this, gpio1);
+		if (gpio2) await applyGPIO(this, gpio2);
 	}
 
 	async #readModes(): Promise<readonly [ChainBusGPIOMode, ChainBusGPIOMode]> {

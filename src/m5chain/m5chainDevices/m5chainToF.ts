@@ -73,11 +73,30 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 	override async configure(options: ToFConfiguration = {}): Promise<void> {
 		assertKnownConfigurationOptions(options, ["measurementTime", "measurementMode"]);
 		await super.configure(options);
-		if (options.measurementTime !== undefined) {
-			await this.#setMeasurementTime(options.measurementTime);
+		const { measurementTime, measurementMode } = options;
+		if (measurementTime !== undefined && (measurementTime < 20 || measurementTime > 200)) {
+			throw new RangeError("Measurement time must be between 20 and 200 milliseconds.");
 		}
-		if (options.measurementMode !== undefined) {
-			await this.#setMeasurementMode(options.measurementMode);
+		const mode = measurementMode === undefined ? undefined : measurementModeToValue(measurementMode);
+		if (measurementTime !== undefined) {
+			this.bus.cmdBuffer[0] = measurementTime;
+			await writeSetting(
+				this,
+				M5ChainToF.CMD.SET_MEASUREMENT_TIME,
+				1,
+				"ToF measurement time",
+				"configure measurement time",
+			);
+		}
+		if (mode !== undefined) {
+			this.bus.cmdBuffer[0] = mode;
+			await writeSetting(
+				this,
+				M5ChainToF.CMD.SET_MEASUREMENT_MODE,
+				1,
+				"ToF measurement mode",
+				"configure measurement mode",
+			);
 		}
 	}
 
@@ -101,35 +120,10 @@ class M5ChainToF extends withDeviceFeatures(HasLed, CanSample<number>()) {
 		return await this.getDistance();
 	}
 
-	async #setMeasurementTime(time: number): Promise<void> {
-		if (time < 20 || time > 200) {
-			throw new RangeError("Measurement time must be between 20 and 200 milliseconds.");
-		}
-		const cmdBuffer = this.bus.cmdBuffer;
-		cmdBuffer[0] = time;
-		await writeSetting(
-			this,
-			M5ChainToF.CMD.SET_MEASUREMENT_TIME,
-			1,
-			"ToF measurement time",
-			"configure measurement time",
-		);
-	}
 	#getMeasurementTime(): Promise<number> {
 		return readCommand(this, M5ChainToF.CMD.GET_MEASUREMENT_TIME, "get ToF measurement time");
 	}
 
-	async #setMeasurementMode(mode: MeasurementMode): Promise<void> {
-		const cmdBuffer = this.bus.cmdBuffer;
-		cmdBuffer[0] = measurementModeToValue(mode);
-		await writeSetting(
-			this,
-			M5ChainToF.CMD.SET_MEASUREMENT_MODE,
-			1,
-			"ToF measurement mode",
-			"configure measurement mode",
-		);
-	}
 	async #getMeasurementMode(): Promise<MeasurementMode> {
 		const mode = await readCommand(this, M5ChainToF.CMD.GET_MEASUREMENT_MODE, "get ToF measurement mode");
 		switch (mode) {
