@@ -3,7 +3,7 @@ description: reconstructs and validates M5Chain frames through an injected strea
 flags: [module, async]
 ---*/
 
-import { assertDeepEqual } from "./assertions_FIXTURE.js";
+import { assertDeepEqual, assertRejects, assertThrows } from "./assertions_FIXTURE.js";
 import { concat, fixture, nextTurn, packet } from "./transport_FIXTURE.js";
 
 $TESTMC.timeout(15_000, "transport framing tests timed out");
@@ -61,6 +61,25 @@ async function main() {
 		assertDeepEqual(await second, b);
 		await nextTurn();
 		assertDeepEqual(f.writes.slice(-2), [packet(1, 0x33), packet(2, 0x34)]);
+		const payload = new Uint8Array(247).fill(0xff);
+		assert.sameValue(f.chain.maxPayloadSize, 247);
+		assertThrows(() => f.chain.sendPacket(1, 0x35, payload, 248), /between 0 and 247/);
+		await assertRejects(f.chain.sendAndWait(1, 0x35, payload, -1), RangeError);
+		const max = f.chain.sendAndWait(1, 0x35, payload, 247);
+		await assertRejects(f.chain.sendAndWaitForResult(1, 0x36, payload, 1.5), RangeError);
+		await assertRejects(f.chain.sendAndWait(1, 0x36, Uint8Array.of(0), 2), /contains 1 bytes/);
+		await nextTurn();
+		assertDeepEqual(f.writes.at(-1), packet(1, 0x35, payload));
+
+		// Skip an oversized frame, then preserve a split 300-byte response after compaction.
+		const oversized = packet(1, 0x35, new Uint8Array(292));
+		const largest = packet(1, 0x35, new Uint8Array(291).fill(0xab));
+		f.receive(concat(oversized, largest.slice(0, 290)));
+		await nextTurn();
+		f.receive(largest.slice(290));
+		assertDeepEqual(await max, largest);
+		await nextTurn();
+		assertDeepEqual(f.writes.at(-1), packet(1, 0x35, payload));
 		assert.sameValue(f.errors.length, 0);
 	} finally {
 		await f.chain.close();

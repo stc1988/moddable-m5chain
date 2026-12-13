@@ -8,6 +8,7 @@
 	],
 	"modules": {
 		"m5chain": "./m5chain",
+		"m5chainPacket": "./m5chainPacket",
 		"connectionConfig": "./connectionConfig",
 		"createM5ChainDevice": "./createM5ChainDevice",
 		"deviceRegistry": "./deviceRegistry",
@@ -17,6 +18,7 @@
 	},
 	"preload": [
 		"m5chain",
+		"m5chainPacket",
 		"connectionConfig",
 		"createM5ChainDevice",
 		"deviceRegistry",

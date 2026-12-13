@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 
 export const coreModules = [
 	"m5chain",
+	"m5chainPacket",
 	"m5chainDevice",
 	"types",
 	"connectionConfig",
