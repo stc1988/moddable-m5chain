@@ -7,11 +7,6 @@ import {
 	assertDLightOperation,
 	assertDLightThreshold,
 	assertDLightTiming,
-	DLIGHT_COMMAND,
-	DLIGHT_GAIN,
-	DLIGHT_RATE,
-	DLIGHT_RESOLUTION,
-	DLIGHT_TRIGGER,
 	dlightI2CHeader,
 	dlightPacketView,
 	dlightTimingIsValid,
@@ -76,5 +71,3 @@ for (const args of [
 ]) {
 	assertThrows(() => dlightI2CHeader(...args), /integer/);
 }
-for (const value of [DLIGHT_COMMAND, DLIGHT_GAIN, DLIGHT_RATE, DLIGHT_RESOLUTION, DLIGHT_TRIGGER])
-	assert(Object.isFrozen(value));

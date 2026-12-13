@@ -42,6 +42,11 @@ SDK jobs use the
 and `test:manifests` with the ESP32 toolchain. The latter resolves public manifests and builds Hosts and Mods for
 `esp32/m5atom_matrix`. These jobs pull the published simulator and ESP32 images from GHCR.
 
+Run `npm run lint` to check exported protocol constants. In `src/m5chain/*Protocol.ts`, wrap uppercase
+constant tables in `Object.freeze(...)`, including objects declared with `as const`. The
+[Biome plugin](../lint/freeze-protocol-tables.grit) allows numeric, string, and boolean literals directly.
+Keep runtime checks for objects created dynamically, such as normalized device registries.
+
 For library implementation, type, or manifest changes, run the SDK-dependent checks with your installed Moddable SDK
 and ESP32 toolchain:
 

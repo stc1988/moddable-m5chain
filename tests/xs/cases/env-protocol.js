@@ -6,17 +6,12 @@ flags: [module]
 import {
 	assertENVRate,
 	assertENVTemperatureSource,
-	ENV_COMMAND,
-	ENV_RATE,
-	ENV_REPORT_MODE,
-	ENV_TEMPERATURE_SOURCE,
 	envPacketView,
 	envScaledInteger,
 	envWarningFromPacket,
 } from "envProtocol";
 import { assertDeepEqual, assertThrows } from "./assertions_FIXTURE.js";
 
-for (const table of [ENV_COMMAND, ENV_RATE, ENV_REPORT_MODE, ENV_TEMPERATURE_SOURCE]) assert(Object.isFrozen(table));
 for (let rate = 0; rate <= 15; rate++) assertENVRate(rate);
 for (const rate of [-1, 16, 0.5, NaN, Infinity]) assertThrows(() => assertENVRate(rate), /must/);
 assertENVTemperatureSource(0);
