@@ -54,6 +54,12 @@ npm run test:manifests
 `xsdb`. `test:manifests` requires the Moddable SDK and ESP32 toolchain; it checks resolved Host/Mod module mappings,
 selective device inclusion, and preload entries, builds Hosts and Mods, and rejects M5Chain freezing warnings.
 Resolved manifests and build logs are written to `build/validation/`.
+For ESP32 targets, the same successful builds also produce `build/validation/size-report.json` and
+`build/validation/size-report.md`, recording Host, standalone, and Mod artifact sizes without rebuilding or
+calculating comparisons. Main CI publishes the Markdown report in the job summary and saves both files as the
+`validation-sizes-esp32-m5atom_matrix-debug` artifact. Reports include the target, debug configuration, SDK version,
+and M5Chain commit. Firmware sizes include the SDK and target runtime. The local `npm run size` command remains
+available for baseline comparisons; tracked measurement snapshots are not updated by CI.
 
 Run checks relevant to the changed files. Fix failures caused by the change and rerun the affected checks.
 Report the checks performed and any hardware or behavior left unverified. Hardware timing, electrical behavior,

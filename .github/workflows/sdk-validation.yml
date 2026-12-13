@@ -53,6 +53,16 @@ jobs:
             --workdir /workspace \
             ghcr.io/stc1988/moddable-ci:10.5.0-esp32 \
             bash -ec 'npm ci && npm run test:manifests'
+      - name: Publish validation build sizes
+        run: cat build/validation/size-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload validation size reports
+        uses: actions/upload-artifact@v7.0.0
+        with:
+          name: validation-sizes-esp32-m5atom_matrix-debug
+          path: |
+            build/validation/size-report.json
+            build/validation/size-report.md
+          if-no-files-found: error
 
   report:
     name: Full validation report

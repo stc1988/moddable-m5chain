@@ -118,6 +118,25 @@ export function createMarkdown(report) {
 	return `${lines.join("\n").trimEnd()}\n`;
 }
 
+export function createValidationSizeMarkdown(report) {
+	return [
+		"# Validation build sizes",
+		"",
+		`Generated: ${report.generatedAt}`,
+		`Target: \`${report.target}\``,
+		`Build: \`${report.build}\``,
+		`Moddable SDK: \`${report.moddable.version}\``,
+		`M5Chain: \`${report.m5chain.revision}\``,
+		"",
+		"Sizes are read from the successful validation builds. Host firmware includes the SDK and target runtime.",
+		"",
+		"| Build | Artifact | Size |",
+		"| --- | --- | ---: |",
+		...report.artifacts.map(({ name, artifact, bytes }) => `| ${name} | ${artifact} | ${formatBytes(bytes)} |`),
+		"",
+	].join("\n");
+}
+
 function run(command, args, options = {}) {
 	return new Promise((resolve, reject) => {
 		const child = spawn(command, args, {
@@ -187,6 +206,12 @@ function findArtifacts(directory, fileName) {
 	return matches;
 }
 
+export function readArtifactSize(outputDirectory, fileName) {
+	const artifacts = findArtifacts(path.join(outputDirectory, "bin"), fileName);
+	if (artifacts.length !== 1) throw new Error(`Expected one ${fileName}, found ${artifacts.length}.`);
+	return statSync(artifacts[0]).size;
+}
+
 async function buildArchive(tool, workDirectory, target, name, includes) {
 	const projectDirectory = path.join(workDirectory, "projects", name);
 	const outputDirectory = path.join(workDirectory, "outputs", name);
@@ -208,9 +233,7 @@ async function buildArchive(tool, workDirectory, target, name, includes) {
 		outputDirectory,
 		path.join(projectDirectory, "manifest.json"),
 	]);
-	const artifacts = findArtifacts(outputDirectory, `${name}.xsa`);
-	if (artifacts.length !== 1) throw new Error(`Expected one ${name}.xsa, found ${artifacts.length}.`);
-	return statSync(artifacts[0]).size;
+	return readArtifactSize(outputDirectory, `${name}.xsa`);
 }
 
 async function buildHost(tool, workDirectory, target, name, includes) {
@@ -242,11 +265,7 @@ async function buildHost(tool, workDirectory, target, name, includes) {
 		outputDirectory,
 		path.join(projectDirectory, "manifest.json"),
 	]);
-	const artifacts = findArtifacts(outputDirectory, "xs_esp32.bin").filter(
-		(artifact) => path.relative(outputDirectory, artifact).split(path.sep)[0] === "bin",
-	);
-	if (artifacts.length !== 1) throw new Error(`Expected one xs_esp32.bin, found ${artifacts.length}.`);
-	return statSync(artifacts[0]).size;
+	return readArtifactSize(outputDirectory, "xs_esp32.bin");
 }
 
 function printHelp() {

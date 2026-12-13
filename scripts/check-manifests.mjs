@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,6 +9,7 @@ import {
 	assertManifestContract,
 	deviceModules,
 } from "./lib/manifest-contracts.mjs";
+import { createValidationSizeMarkdown, readArtifactSize } from "./measure-sizes.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const moddable = process.env.MODDABLE;
@@ -21,6 +22,7 @@ const work = mkdtempSync(path.join(tmpdir(), "m5chain-validation-"));
 const builds = [];
 const reports = path.join(root, "build", "validation");
 mkdirSync(reports, { recursive: true });
+for (const extension of ["json", "md"]) rmSync(path.join(reports, `size-report.${extension}`), { force: true });
 
 function findFiles(directory, name) {
 	return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -106,9 +108,33 @@ try {
 			name !== "all",
 		);
 	}
+	const artifacts = [];
 	for (const { name, tool, output, manifest } of builds) {
 		await run(tool, ["-dn", "-m", "-p", target, "-t", "build", "-o", output, manifest], `${name}-build`);
+		if (target.startsWith("esp32/")) {
+			const artifact = tool === "mcrun" ? `m5chain-validate-${name}.xsa` : "xs_esp32.bin";
+			artifacts.push({ name, artifact, bytes: readArtifactSize(output, artifact) });
+		}
 		console.log(`PASS ${name} (built)`);
+	}
+	if (artifacts.length) {
+		const report = {
+			schemaVersion: 1,
+			generatedAt: new Date().toISOString(),
+			target,
+			build: "debug",
+			moddable: { version: readFileSync(path.join(moddable, "tools", "VERSION"), "utf8").trim() },
+			m5chain: {
+				revision: execFileSync("git", ["-c", `safe.directory=${root}`, "-C", root, "rev-parse", "HEAD"], {
+					encoding: "utf8",
+				}).trim(),
+			},
+			artifacts,
+		};
+		const markdown = createValidationSizeMarkdown(report);
+		writeFileSync(path.join(reports, "size-report.json"), `${JSON.stringify(report, null, "\t")}\n`);
+		writeFileSync(path.join(reports, "size-report.md"), markdown);
+		console.log(markdown);
 	}
 	console.log(`Manifest contracts passed; reports: ${reports}`);
 } finally {
