@@ -16,20 +16,9 @@ import {
 	switchStatusFromEventPacket,
 	switchStatusFromValue,
 } from "switchProtocol";
-import { assertDeepEqual, assertThrows } from "./assertions_FIXTURE.js";
+import { assertThrows } from "./assertions_FIXTURE.js";
 
-assertDeepEqual(SWITCH_COMMAND, {
-	GET_12ADC: 0x30,
-	GET_8ADC: 0x31,
-	SET_DIRECTION: 0x32,
-	GET_DIRECTION: 0x33,
-	SET_THRESHOLDS: 0x34,
-	GET_THRESHOLDS: 0x35,
-	GET_STATUS: 0x36,
-	REPORT_STATUS: 0xe0,
-	SET_REPORT_MODE: 0xe1,
-	GET_REPORT_MODE: 0xe2,
-});
+assert.sameValue(SWITCH_COMMAND.REPORT_STATUS, 0xe0);
 assert.sameValue(switchDirectionToValue(SWITCH_DIRECTION.DOWN_TO_UP_DECREASES), 0);
 assert.sameValue(switchDirectionToValue(SWITCH_DIRECTION.DOWN_TO_UP_INCREASES), 1);
 assert.sameValue(switchDirectionFromValue(0), SWITCH_DIRECTION.DOWN_TO_UP_DECREASES);

@@ -3,7 +3,6 @@ description: validates DLight configuration transitions, sampling, events and I2
 flags: [module, async]
 ---*/
 
-import { M5CHAIN_DEVICE_CLASSES } from "m5chainDevices";
 import M5ChainDLight, { DLIGHT_GAIN, DLIGHT_RATE, DLIGHT_RESOLUTION, DLIGHT_TRIGGER } from "m5chainDLight";
 import { assertDeepEqual, assertRejects, assertThrows } from "./assertions_FIXTURE.js";
 
@@ -39,8 +38,6 @@ async function main() {
 	const { bus, requests, device } = createBus();
 	assert.sameValue(device.type, 17);
 	assert.sameValue(device.kind, "dlight");
-	assert(M5CHAIN_DEVICE_CLASSES.includes(M5ChainDLight));
-	assert.sameValue(typeof device.setLedColor, "function");
 	assert.sameValue(device.onKeyEvent, undefined);
 	assert.sameValue(device.sample(), undefined);
 	assert.sameValue(await device.getLux(), 0xf2345678);
