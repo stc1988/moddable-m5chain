@@ -41,3 +41,16 @@ npm run size -- --snapshot
 
 If measurement fails, report the failure and leave the records unchanged rather than supplying estimated values.
 Report the measured sizes, conditions, and any limitations of a before/after comparison.
+
+## Optional PR size comparison
+
+When both the base and PR head have been measured, consider sharing a Markdown comparison. Skip this step for
+routine PRs. Keep reports separate using `--output-dir` in each checkout.
+
+- Record both M5Chain SHAs, target, build mode, SDK revision and measurement scope. Check for dirty trees and
+  mismatched build conditions before attributing differences to the PR.
+- In `build/size-comparison.md`, list each component, base bytes, head bytes and signed delta (head minus base).
+  Compare `host.withM5ChainBytes` and each named device's `archiveBytes`. Mark added, removed or unmeasured
+  components explicitly. Never substitute zero or use `incrementalBytes` as the PR delta.
+- Follow the [PR artifact instructions](../m5chain-pull-request/SKILL.md#optional-pr-artifacts) with the name
+  `size-comparison` and this file. No snapshot update is needed for publication.
