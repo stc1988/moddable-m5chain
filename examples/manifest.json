@@ -13,7 +13,7 @@
 	"creation": {
 		"heap": {
 			"initial": 8192,
-			"incremental": 0
+			"incremental": 256
 		}
 	},
 	"modules": {
