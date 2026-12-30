@@ -123,15 +123,16 @@ Replace `basic` with `led`, `buzzer`, or `matrix` to run another top-level Mod. 
 type; for example, run `examples/chainbus/i2c/manifest.json` with a Gesture Unit or
 `examples/chainbus/gpio-input/manifest.json` with a PIR Unit.
 
-The example Host reserves 8192 XS heap slots so the all-device library and a loaded Mod fit in the fixed-size slot heap.
-Applications using their own Mod host should make the equivalent adjustment in the host manifest, not the Mod
-manifest. The larger allocation is required after adding the ChainBus remote-I/O classes to `mod-all`:
+The example Host starts with 8192 XS heap slots. When the all-device Mod needs more slots, XS can
+allocate another 256 slots at a time (4 KiB on ESP32) while RAM is available. If you see
+`Slot allocation: failed in fixed size heap`, check the Host's `creation.heap` settings and rebuild
+and flash the Host. Installing the Mod alone leaves the Host's heap settings unchanged.
 
 ```json
 "creation": {
 	"heap": {
 		"initial": 8192,
-		"incremental": 0
+		"incremental": 256
 	}
 }
 ```
